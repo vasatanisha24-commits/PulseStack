@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_
 
 from .database import SessionLocal
-from .models import Endpoint, MonitoringResult
+from .models import Endpoint, MonitoringResult, User
 from .monitor import check_endpoint
 
 logger = logging.getLogger(__name__)
@@ -46,8 +46,10 @@ def run_due_checks(
                 latest,
                 Endpoint.id == latest.c.endpoint_id
             )
+            .join(User, User.id == Endpoint.owner_id)
             .filter(
                 Endpoint.is_active.is_(True),
+                User.is_active.is_(True),
                 or_(
                     latest.c.last_checked.is_(None),
                     latest.c.last_checked <= cutoff
@@ -113,4 +115,3 @@ def run_due_checks(
             )
 
     return completed
-

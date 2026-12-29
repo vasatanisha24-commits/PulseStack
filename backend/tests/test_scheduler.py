@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
+from app.models import User
 from app.models import Endpoint, MonitoringResult
 from app.scheduler import run_due_checks
 
@@ -22,6 +23,10 @@ def sessions():
     Base.metadata.create_all(bind=engine)
 
     factory = sessionmaker(bind=engine)
+
+    with factory() as db:
+        db.add(User(id=1, email="owner@example.com", display_name="Test Owner", password_hash="unused-test-hash"))
+        db.commit()
 
     yield factory
 
@@ -40,7 +45,7 @@ def fake_check(url, method):
 def test_scheduler_checks_new_endpoint(sessions):
     with sessions() as db:
         db.add(
-            Endpoint(
+            Endpoint(owner_id=1, 
                 name="Example",
                 url="https://example.com",
                 method="GET"
@@ -64,7 +69,7 @@ def test_scheduler_checks_new_endpoint(sessions):
 
 def test_scheduler_skips_recent_checks(sessions):
     with sessions() as db:
-        endpoint = Endpoint(
+        endpoint = Endpoint(owner_id=1, 
             name="Recent service",
             url="https://example.com"
         )
@@ -91,7 +96,7 @@ def test_scheduler_skips_recent_checks(sessions):
 
 def test_scheduler_checks_expired_history(sessions):
     with sessions() as db:
-        endpoint = Endpoint(
+        endpoint = Endpoint(owner_id=1, 
             name="Old service",
             url="https://example.com"
         )
@@ -122,7 +127,7 @@ def test_scheduler_checks_expired_history(sessions):
 def test_scheduler_ignores_inactive_endpoints(sessions):
     with sessions() as db:
         db.add(
-            Endpoint(
+            Endpoint(owner_id=1, 
                 name="Disabled service",
                 url="https://example.com",
                 is_active=False
@@ -142,7 +147,7 @@ def test_scheduler_respects_batch_size(sessions):
     with sessions() as db:
         for index in range(3):
             db.add(
-                Endpoint(
+                Endpoint(owner_id=1, 
                     name=f"Service {index}",
                     url="https://example.com"
                 )
@@ -163,7 +168,7 @@ def test_scheduler_records_failure_incident(sessions):
 
     with sessions() as db:
         db.add(
-            Endpoint(
+            Endpoint(owner_id=1, 
                 name="Unavailable service",
                 url="https://example.com"
             )

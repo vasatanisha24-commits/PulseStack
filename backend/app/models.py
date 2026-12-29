@@ -3,8 +3,13 @@ from sqlalchemy import Column, Integer, String, Boolean, DateTime
 from .database import Base
 
 
+from sqlalchemy import Float, ForeignKey, Text
+
+
 class Endpoint(Base):
     __tablename__ = "endpoints"
+
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
@@ -17,7 +22,7 @@ class Endpoint(Base):
     )
 
 
-from sqlalchemy import Float, ForeignKey, Text
+
 
 
 class MonitoringResult(Base):

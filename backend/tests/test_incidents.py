@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
+from app.models import User
 from app.models import Endpoint, Incident, MonitoringResult
 from app.incidents import persist_check
 
@@ -21,6 +22,10 @@ def sessions():
 
     factory = sessionmaker(bind=engine)
 
+    with factory() as db:
+        db.add(User(id=1, email="owner@example.com", display_name="Test Owner", password_hash="unused-test-hash"))
+        db.commit()
+
     yield factory
 
     engine.dispose()
@@ -36,7 +41,7 @@ def result(available):
 
 
 def create_endpoint(db):
-    endpoint = Endpoint(
+    endpoint = Endpoint(owner_id=1, 
         name="Test service",
         url="https://example.com"
     )

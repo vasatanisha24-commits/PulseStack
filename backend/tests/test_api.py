@@ -10,7 +10,7 @@ from app.monitor import validate_target
 
 
 @pytest.fixture
-def client():
+def anonymous_client():
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -35,6 +35,16 @@ def client():
 
     app.dependency_overrides.clear()
     engine.dispose()
+
+
+@pytest.fixture
+def client(anonymous_client):
+    data = {"email":"owner@example.com", "display_name":"Owner", "password":"local-test-password"}
+    assert anonymous_client.post("/api/auth/register", json=data).status_code == 201
+    response = anonymous_client.post("/api/auth/login", json={"email":data["email"], "password":data["password"]})
+    assert response.status_code == 200
+    anonymous_client.headers.update({"Authorization":"Bearer " + response.json()["access_token"]})
+    yield anonymous_client
 
 
 def test_root(client):
@@ -304,10 +314,39 @@ def test_auth_registration_and_login(client):
 def test_auth_invalid_credentials(client):
     assert client.post("/api/auth/login",json={"email":"unknown@example.com","password":"wrong-password"}).status_code == 401
 
-def test_auth_rejects_unauthenticated_profile(client):
-    assert client.get("/api/auth/me").status_code == 401
+def test_auth_rejects_unauthenticated_profile(anonymous_client):
+    assert anonymous_client.get("/api/auth/me").status_code == 401
 
 def test_auth_rejects_duplicate_account(client):
     data={"email":"duplicate@example.com","display_name":"Demo","password":"local-test-password"}
     assert client.post("/api/auth/register",json=data).status_code == 201
     assert client.post("/api/auth/register",json=data).status_code == 409
+
+
+def test_cross_account_monitoring_isolation(anonymous_client, monkeypatch):
+    from app import routes
+    def create_account(email):
+        data={"email":email,"display_name":"Test","password":"local-test-password"}
+        assert anonymous_client.post("/api/auth/register",json=data).status_code == 201
+        token=anonymous_client.post("/api/auth/login",json={"email":email,"password":data["password"]}).json()["access_token"]
+        return {"Authorization":"Bearer " + token}
+    a=create_account("a@example.com")
+    b=create_account("b@example.com")
+    response=anonymous_client.post("/api/endpoints/",json={"name":"Private service","url":"https://example.com"},headers=a)
+    assert response.status_code == 201
+    endpoint_id=response.json()["id"]
+    base=f"/api/endpoints/{endpoint_id}"
+    monkeypatch.setattr(routes,"check_endpoint",lambda url,method:{"status_code":503,"response_time":100,"is_available":False,"error_message":None})
+    assert anonymous_client.post(base+"/check",headers=a).status_code == 200
+    assert len(anonymous_client.get("/api/incidents/",headers=a).json()) == 1
+    assert anonymous_client.get("/api/endpoints/",headers=b).json() == []
+    assert anonymous_client.get("/api/incidents/",headers=b).json() == []
+    assert anonymous_client.get(base,headers=b).status_code == 404
+    assert anonymous_client.get(base+"/history",headers=b).status_code == 404
+    assert anonymous_client.post(base+"/check",headers=b).status_code == 404
+    assert anonymous_client.patch(base+"/state",headers=b,json={"is_active":False}).status_code == 404
+    assert anonymous_client.delete(base,headers=b).status_code == 404
+    assert anonymous_client.get(base,headers=a).status_code == 200
+    assert anonymous_client.get("/api/endpoints/").status_code == 401
+    assert anonymous_client.get("/api/incidents/").status_code == 401
+    assert anonymous_client.get("/api/monitoring/status").status_code == 401

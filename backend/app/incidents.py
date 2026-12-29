@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from threading import RLock
 
-from .models import Endpoint, MonitoringResult, Incident
+from .models import Endpoint, MonitoringResult, Incident, User
 
 write_lock = RLock()
 
@@ -15,7 +15,11 @@ def persist_check(db, endpoint_id, result):
                 populate_existing=True
             )
 
-            if not endpoint or not endpoint.is_active:
+            if not endpoint or not endpoint.is_active or endpoint.owner_id is None:
+                return None
+
+            owner = db.get(User, endpoint.owner_id)
+            if owner is None or not owner.is_active:
                 return None
 
             now = datetime.now(timezone.utc)

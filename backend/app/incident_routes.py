@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from .database import get_db
-from .models import Endpoint, Incident
+from .models import Endpoint, Incident, User
+from .auth import get_current_user
 
 incident_router = APIRouter(
     prefix="/api/incidents",
@@ -27,7 +28,8 @@ def as_utc(value):
 def list_incidents(
     status: Literal["all", "open", "resolved"] = "all",
     limit: int = Query(default=100, ge=1, le=200),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
 ):
     query = (
         db.query(Incident, Endpoint.name)
@@ -36,6 +38,8 @@ def list_incidents(
             Endpoint.id == Incident.endpoint_id
         )
     )
+
+    query = query.filter(Endpoint.owner_id == user.id)
 
     if status == "open":
         query = query.filter(
