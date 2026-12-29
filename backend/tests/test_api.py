@@ -1,0 +1,117 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.main import app
+from app.database import Base, get_db
+from app.monitor import validate_target
+
+
+@pytest.fixture
+def client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool
+    )
+
+    TestingSession = sessionmaker(bind=engine)
+
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db():
+        db = TestingSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+def test_root(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json()["application"] == "PulseStack"
+
+
+def test_health(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "healthy"
+
+
+def test_create_endpoint(client):
+    response = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "Example API",
+            "url": "https://example.com",
+            "method": "GET"
+        }
+    )
+
+    assert response.status_code == 201
+    assert response.json()["name"] == "Example API"
+
+
+def test_list_endpoints(client):
+    response = client.get("/api/endpoints/")
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+
+def test_missing_endpoint(client):
+    response = client.get("/api/endpoints/999")
+    assert response.status_code == 404
+
+
+def test_delete_endpoint(client):
+    response = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "Temporary endpoint",
+            "url": "https://example.com"
+        }
+    )
+
+    endpoint_id = response.json()["id"]
+
+    response = client.delete(
+        f"/api/endpoints/{endpoint_id}"
+    )
+
+    assert response.status_code == 200
+
+    assert client.get(
+        f"/api/endpoints/{endpoint_id}"
+    ).status_code == 404
+
+
+def test_invalid_url(client):
+    response = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "Invalid endpoint",
+            "url": "not-a-url"
+        }
+    )
+
+    assert response.status_code == 422
+
+
+def test_private_target_rejected():
+    with pytest.raises(ValueError):
+        validate_target("https://127.0.0.1")
+
+
+def test_approved_target():
+    validate_target("https://example.com")
