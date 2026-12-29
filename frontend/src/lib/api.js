@@ -40,6 +40,9 @@ export const api = {
   monitoringStatus: (signal) =>
     request('/api/monitoring/status', { signal }),
 
+  incidents: (signal) =>
+    request('/api/incidents/?limit=100', { signal }),
+
   health: (signal) =>
     request('/health', { signal }),
 
@@ -67,4 +70,5 @@ export const api = {
       signal
     })
 };
+
 

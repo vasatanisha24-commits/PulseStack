@@ -19,6 +19,7 @@ import { calculateMetrics } from './lib/metrics.js';
 
 import LiveStatus from './components/LiveStatus.jsx';
 import AvailabilityHistory from './components/AvailabilityHistory.jsx';
+import Incidents from './components/Incidents.jsx';
 import './App.css';
 
 const Overview = lazy(() => import('./components/Overview.jsx'));
@@ -34,12 +35,14 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [connected, setConnected] = useState(false);
   const [scheduler, setScheduler] = useState(null);
+  const [incidents, setIncidents] = useState([]);
   const [lastSync, setLastSync] = useState(null);
 
   const fetchWorkspace = useCallback(async (signal) => {
-    const [services, schedulerStatus] = await Promise.all([
+    const [services, schedulerStatus, incidentData] = await Promise.all([
       api.endpoints(signal),
-      api.monitoringStatus(signal)
+      api.monitoringStatus(signal),
+      api.incidents(signal)
     ]);
 
     const entries = await Promise.all(
@@ -52,7 +55,8 @@ export default function App() {
     return {
       endpoints: services,
       histories: Object.fromEntries(entries),
-      scheduler: schedulerStatus
+      scheduler: schedulerStatus,
+      incidents: incidentData
     };
   }, []);
 
@@ -61,6 +65,7 @@ export default function App() {
     setHistories(data.histories);
     setConnected(true);
     setScheduler(data.scheduler);
+    setIncidents(data.incidents);
     setLastSync(Date.now());
     setError('');
   }, []);
@@ -189,6 +194,11 @@ export default function App() {
             Endpoints
           </a>
 
+          <a href="#incidents">
+            <Activity size={18} />
+            Incidents
+          </a>
+
           <a href="#activity">
             <Activity size={18} />
             Activity
@@ -298,6 +308,8 @@ export default function App() {
           histories={histories}
         />
 
+        <Incidents incidents={incidents} />
+
         <RecentActivity checks={metrics.checks} />
 
         <footer className="page-footer">
@@ -307,6 +319,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 

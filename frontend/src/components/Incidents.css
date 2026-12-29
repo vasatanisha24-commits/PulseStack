@@ -1,0 +1,158 @@
+.incident-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 0 22px 20px;
+}
+
+.incident-metric {
+  background: #281c29;
+  border: 1px solid #57313f;
+  padding: 16px;
+  border-radius: 10px;
+  color: #fda4af;
+}
+
+.incident-metric.resolved {
+  background: #142d28;
+  border-color: #295248;
+  color: #64e4b9;
+}
+
+.incident-metric strong {
+  font-size: 26px;
+  display: block;
+  margin: 11px 0 5px;
+}
+
+.incident-metric span {
+  font-size: 12px;
+}
+
+.incident-filters {
+  display: flex;
+  gap: 8px;
+  padding: 0 22px 18px;
+}
+
+.incident-filter {
+  border: 1px solid #2e4052;
+  color: #a1b1c2;
+  padding: 8px 15px;
+  border-radius: 7px;
+  background: #142132;
+  font-size: 12px;
+}
+
+.incident-filter.selected {
+  color: #46deb1;
+  border-color: #356458;
+  background: #193730;
+}
+
+.incident-list {
+  padding: 0 22px 15px;
+}
+
+.incident-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 19px 0;
+  border-top: 1px solid #293849;
+}
+
+.incident-entry-icon {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  background: #3a2532;
+  color: #fb7185;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.incident-entry.resolved .incident-entry-icon {
+  background: #1b392f;
+  color: #46deb1;
+}
+
+.incident-details {
+  min-width: 0;
+}
+
+.incident-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.incident-title strong {
+  font-size: 14px;
+}
+
+.incident-tag {
+  background: #422633;
+  color: #fda4af;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.resolved .incident-tag {
+  background: #1a3b31;
+  color: #6ee7b7;
+}
+
+.incident-details p {
+  color: #b9c7d5;
+  font-size: 12px;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+
+.incident-details small,
+.incident-duration small {
+  display: block;
+  color: #8fa1b6;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.incident-duration {
+  margin-left: auto;
+  text-align: right;
+  color: #a3b4c5;
+  white-space: nowrap;
+}
+
+.incident-duration strong {
+  color: #e8eff7;
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 13px;
+}
+
+.incident-footnote {
+  color: #8fa1b6;
+  font-size: 11px;
+  margin: 0;
+  padding: 0 22px 20px;
+}
+
+@media (max-width: 600px) {
+  .incident-entry {
+    flex-wrap: wrap;
+  }
+
+  .incident-duration {
+    text-align: left;
+    margin-left: 55px;
+  }
+
+  .incident-metrics {
+    gap: 10px;
+  }
+}
