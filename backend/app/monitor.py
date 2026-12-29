@@ -1,4 +1,5 @@
 import httpx
+from time import perf_counter
 from urllib.parse import urlsplit
 
 ALLOWED_HOSTS = {
@@ -25,6 +26,8 @@ def validate_target(url):
 def check_endpoint(url, method="GET"):
     validate_target(url)
 
+    start_time = perf_counter()
+
     with httpx.Client(
         timeout=10,
         follow_redirects=False,
@@ -32,8 +35,13 @@ def check_endpoint(url, method="GET"):
     ) as client:
         response = client.request(method, url)
 
+        elapsed_ms = round(
+            (perf_counter() - start_time) * 1000, 2
+        )
+
         return {
             "status_code": response.status_code,
+            "response_time": elapsed_ms,
             "is_available": 200 <= response.status_code < 400,
             "error_message": None
         }
