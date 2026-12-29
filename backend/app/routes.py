@@ -50,3 +50,32 @@ def get_endpoint(
         )
 
     return endpoint
+
+
+from .models import MonitoringResult
+
+
+@router.delete("/{endpoint_id}")
+def delete_endpoint(
+    endpoint_id: int,
+    db: Session = Depends(get_db)
+):
+    endpoint = db.get(Endpoint, endpoint_id)
+
+    if endpoint is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
+
+    db.query(MonitoringResult).filter(
+        MonitoringResult.endpoint_id == endpoint_id
+    ).delete()
+
+    db.delete(endpoint)
+    db.commit()
+
+    return {
+        "message": "Endpoint deleted successfully",
+        "endpoint_id": endpoint_id
+    }
