@@ -128,3 +128,36 @@ def run_monitoring_check(
         "endpoint_id": endpoint.id,
         **result
     }
+
+
+from fastapi import Query
+from .schemas import MonitoringResultResponse
+
+
+@router.get(
+    "/{endpoint_id}/history",
+    response_model=list[MonitoringResultResponse]
+)
+def get_monitoring_history(
+    endpoint_id: int,
+    limit: int = Query(default=60, ge=1, le=200),
+    db: Session = Depends(get_db)
+):
+    endpoint = db.get(Endpoint, endpoint_id)
+
+    if endpoint is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
+
+    return (
+        db.query(MonitoringResult)
+        .filter(MonitoringResult.endpoint_id == endpoint_id)
+        .order_by(
+            MonitoringResult.checked_at.desc(),
+            MonitoringResult.id.desc()
+        )
+        .limit(limit)
+        .all()
+    )

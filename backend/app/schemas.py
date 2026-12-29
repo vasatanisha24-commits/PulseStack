@@ -18,3 +18,25 @@ class EndpointResponse(BaseModel):
     method: str
     is_active: bool
     created_at: datetime
+
+from pydantic import field_validator
+from datetime import timezone
+
+
+class MonitoringResultResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    endpoint_id: int
+    status_code: int | None
+    response_time: float | None
+    is_available: bool
+    error_message: str | None
+    checked_at: datetime
+
+    @field_validator("checked_at")
+    @classmethod
+    def ensure_timezone(cls, value):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value

@@ -115,3 +115,50 @@ def test_private_target_rejected():
 
 def test_approved_target():
     validate_target("https://example.com")
+
+
+def test_monitoring_history(client, monkeypatch):
+    from app import routes
+
+    monkeypatch.setattr(
+        routes,
+        "check_endpoint",
+        lambda url, method: {
+            "status_code": 200,
+            "response_time": 125.5,
+            "is_available": True,
+            "error_message": None
+        }
+    )
+
+    response = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "History test",
+            "url": "https://example.com"
+        }
+    )
+
+    endpoint_id = response.json()["id"]
+
+    check = client.post(
+        f"/api/endpoints/{endpoint_id}/check"
+    )
+
+    assert check.status_code == 200
+
+    history = client.get(
+        f"/api/endpoints/{endpoint_id}/history"
+    )
+
+    assert history.status_code == 200
+    assert len(history.json()) == 1
+    assert history.json()[0]["response_time"] == 125.5
+    assert history.json()[0]["is_available"] is True
+
+
+def test_missing_endpoint_history(client):
+    response = client.get(
+        "/api/endpoints/999/history"
+    )
+    assert response.status_code == 404
