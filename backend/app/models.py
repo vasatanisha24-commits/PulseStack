@@ -122,3 +122,20 @@ class ReliabilityTarget(Base):
         CheckConstraint("target_basis_points >= 9000 AND target_basis_points <= 10000",
                         name="ck_reliability_target_range"),
     )
+
+
+class AlertRule(Base):
+    __tablename__ = 'alert_rules'
+
+    endpoint_id = Column(Integer, ForeignKey('endpoints.id', ondelete='CASCADE'), primary_key=True)
+    failure_threshold = Column(Integer, nullable=False, default=2)
+    __table_args__ = (CheckConstraint('failure_threshold BETWEEN 1 AND 10', name='ck_alert_failure_threshold'),)
+
+
+class Alert(Base):
+    __tablename__ = 'alerts'
+
+    id = Column(Integer, primary_key=True)
+    incident_id = Column(Integer, ForeignKey('incidents.id', ondelete='CASCADE'), unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+    acknowledged_at = Column(DateTime(timezone=True), nullable=True)

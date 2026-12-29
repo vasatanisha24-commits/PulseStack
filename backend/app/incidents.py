@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from threading import RLock
 
-from .models import Endpoint, MonitoringResult, Incident, User, ReliabilityTarget
+from .models import Endpoint, MonitoringResult, Incident, User, ReliabilityTarget, Alert, AlertRule
 
 write_lock = RLock()
 
@@ -93,6 +93,10 @@ def delete_endpoint_with_history(db, endpoint_id):
 
             if endpoint is None:
                 return False
+
+            incident_ids = db.query(Incident.id).filter(Incident.endpoint_id == endpoint_id)
+            db.query(Alert).filter(Alert.incident_id.in_(incident_ids)).delete(synchronize_session=False)
+            db.query(AlertRule).filter(AlertRule.endpoint_id == endpoint_id).delete(synchronize_session=False)
 
             db.query(Incident).filter(
                 Incident.endpoint_id == endpoint_id
