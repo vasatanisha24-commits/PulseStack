@@ -26,3 +26,27 @@ def create_endpoint(
     db.refresh(new_endpoint)
 
     return new_endpoint
+
+
+from fastapi import HTTPException
+
+
+@router.get("/", response_model=list[EndpointResponse])
+def list_endpoints(db: Session = Depends(get_db)):
+    return db.query(Endpoint).order_by(Endpoint.id.desc()).all()
+
+
+@router.get("/{endpoint_id}", response_model=EndpointResponse)
+def get_endpoint(
+    endpoint_id: int,
+    db: Session = Depends(get_db)
+):
+    endpoint = db.get(Endpoint, endpoint_id)
+
+    if endpoint is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
+
+    return endpoint
