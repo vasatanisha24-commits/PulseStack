@@ -6,6 +6,7 @@ from .schemas import EndpointCreate, EndpointResponse, MonitoringResultResponse,
 from .monitor import check_endpoint, validate_target
 from .auth import get_current_user
 from .incidents import persist_check, delete_endpoint_with_history, write_lock
+from .reliability_routes import router as reliability_router
 
 router = APIRouter(prefix="/api/endpoints", tags=["Endpoints"])
 
@@ -72,3 +73,6 @@ def update_endpoint_state(endpoint_id: int, update: EndpointStateUpdate,
         db.commit()
         db.refresh(endpoint)
         return endpoint
+
+
+router.include_router(reliability_router)
