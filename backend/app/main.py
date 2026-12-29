@@ -14,3 +14,11 @@ def root():
         "version": "0.1.0",
         "message": "Monitoring API is running"
     }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "pulsestack-api"
+    }
