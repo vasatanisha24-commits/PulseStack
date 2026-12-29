@@ -103,6 +103,44 @@ export default function App() {
     return () => controller.abort();
   }, [fetchWorkspace, applyWorkspace, handleLoadError]);
 
+  // Background dashboard synchronization
+  useEffect(() => {
+    if (loading || action) return undefined;
+
+    let current = null;
+
+    const timer = window.setInterval(() => {
+      if (current || document.hidden) return;
+
+      const controller = new AbortController();
+      current = controller;
+
+      fetchWorkspace(controller.signal)
+        .then(data => {
+          if (!controller.signal.aborted) {
+            applyWorkspace(data);
+          }
+        })
+        .catch(err => {
+          if (!controller.signal.aborted) {
+            handleLoadError(err);
+          }
+        })
+        .finally(() => {
+          if (current === controller) {
+            current = null;
+          }
+        });
+
+    }, 15000);
+
+    return () => {
+      window.clearInterval(timer);
+      current?.abort();
+    };
+
+  }, [loading, action, fetchWorkspace, applyWorkspace, handleLoadError]);
+
   async function perform(message, operation) {
     setAction(message);
     setError('');
@@ -263,6 +301,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
