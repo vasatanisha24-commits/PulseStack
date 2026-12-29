@@ -1,81 +1,59 @@
-const BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  'http://127.0.0.1:8000'
-).replace(/\/+$/, '');
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+let token = null;
+let unauthorizedListener = null;
+
+export function setAccessToken(value) {
+  token = value || null;
+}
+
+export function onUnauthorized(listener) {
+  unauthorizedListener = listener;
+  return () => {
+    if (unauthorizedListener === listener) unauthorizedListener = null;
+  };
+}
 
 async function request(path, options = {}) {
+  const requestToken = token;
   let response;
-
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...(requestToken ? { Authorization: `Bearer ${requestToken}` } : {}),
         ...options.headers
       }
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new Error(
-      'Cannot connect to PulseStack API. Check the backend server.'
-    );
+    throw new Error('Cannot connect to PulseStack API. Check the backend server.');
   }
-
   const data = await response.json().catch(() => null);
-
   if (!response.ok) {
+    if (response.status === 401 && requestToken && requestToken === token && path !== '/api/auth/login') {
+      token = null;
+      unauthorizedListener?.();
+    }
     const detail = data?.detail;
-
-    throw new Error(
-      Array.isArray(detail)
-        ? detail.map(item => item.msg).join(', ')
-        : detail || `Request failed (${response.status})`
-    );
+    throw new Error(Array.isArray(detail)
+      ? detail.map(item => item.msg).join(', ')
+      : detail || `Request failed (${response.status})`);
   }
-
   return data;
 }
 
 export const api = {
-  monitoringStatus: (signal) =>
-    request('/api/monitoring/status', { signal }),
-
-  incidents: (signal) =>
-    request('/api/incidents/?limit=100', { signal }),
-
-  health: (signal) =>
-    request('/health', { signal }),
-
-  endpoints: (signal) =>
-    request('/api/endpoints/', { signal }),
-
-  create: (data) =>
-    request('/api/endpoints/', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
-
-  setActive: (id, isActive) =>
-    request(`/api/endpoints/${id}/state`, {
-      method: 'PATCH',
-      body: JSON.stringify({ is_active: isActive })
-    }),
-
-  remove: (id) =>
-    request(`/api/endpoints/${id}`, {
-      method: 'DELETE'
-    }),
-
-  check: (id) =>
-    request(`/api/endpoints/${id}/check`, {
-      method: 'POST'
-    }),
-
-  history: (id, signal) =>
-    request(`/api/endpoints/${id}/history`, {
-      signal
-    })
+  register: data => request('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+  login: data => request('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  profile: signal => request('/api/auth/me', { signal }),
+  monitoringStatus: signal => request('/api/monitoring/status', { signal }),
+  incidents: signal => request('/api/incidents/?limit=100', { signal }),
+  health: signal => request('/health', { signal }),
+  endpoints: signal => request('/api/endpoints/', { signal }),
+  create: data => request('/api/endpoints/', { method: 'POST', body: JSON.stringify(data) }),
+  setActive: (id, isActive) => request(`/api/endpoints/${id}/state`, { method: 'PATCH', body: JSON.stringify({ is_active: isActive }) }),
+  remove: id => request(`/api/endpoints/${id}`, { method: 'DELETE' }),
+  check: id => request(`/api/endpoints/${id}/check`, { method: 'POST' }),
+  history: (id, signal) => request(`/api/endpoints/${id}/history`, { signal })
 };
-
-
-
