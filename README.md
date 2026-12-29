@@ -123,3 +123,31 @@ scheduling, rate limits and deployment remain in development.
 ## Project Status
 
 Under active development.
+
+
+## Authentication and Legacy Workspaces
+
+Set a private `PULSESTACK_JWT_SECRET` in `backend/.env` before running the API.
+Generate the value with Python's `secrets.token_urlsafe(48)`; never commit it.
+Register a local account and sign in to use the monitoring workspace.
+Passwords are stored as Argon2 hashes and access tokens expire after 30 minutes.
+The browser keeps its access token in memory, so a full page reload requires signing in again.
+
+`POST /api/auth/register`, `POST /api/auth/login` and authenticated `GET /api/auth/me`
+are available. All service, check, incident and worker-status routes require a valid bearer token.
+Endpoint ownership is enforced server-side. The local scheduler only monitors owned services
+belonging to active accounts.
+
+The additive SQLite migration retains previous rows without assigning them to an arbitrary account.
+Old unowned endpoints remain hidden and unmonitored. After registering a local owner account,
+stop the server, change directory to `backend`, and run
+`..\.venv\Scripts\python.exe -m app.claim_legacy --email YOUR_EMAIL --confirm`
+only if all previously unowned monitoring data belongs to that account. The operation does not
+reassign endpoints already owned by other accounts.
+
+## Deployment readiness
+
+This remains a local development release. Production deployment requires HTTPS, login and
+registration rate limits, controlled account onboarding, durable session/logout handling,
+database migrations for production PostgreSQL, and cross-worker scheduling coordination.
+Public demo endpoint validation remains restricted to the existing approved hosts.
