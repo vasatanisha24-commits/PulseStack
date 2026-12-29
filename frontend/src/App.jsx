@@ -29,8 +29,6 @@ export default function App() {
   const [connected, setConnected] = useState(false);
 
   const load = useCallback(async (signal) => {
-    setLoading(true);
-    setError('');
 
     try {
       const services = await api.endpoints(signal);
@@ -150,7 +148,7 @@ export default function App() {
           <div className="header-actions">
             <button
               className="button secondary-button"
-              onClick={() => load()}
+              onClick={() => { setLoading(true); setError(''); load(); }}
               disabled={busy}
             >
               <RefreshCw
@@ -220,3 +218,4 @@ export default function App() {
     </div>
   );
 }
+
