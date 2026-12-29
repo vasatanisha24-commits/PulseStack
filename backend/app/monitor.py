@@ -1,6 +1,10 @@
+import os
 import httpx
 from time import perf_counter
 from urllib.parse import urlsplit
+from dotenv import load_dotenv
+
+load_dotenv()
 
 ALLOWED_HOSTS = {
     "example.com",
@@ -27,21 +31,36 @@ def check_endpoint(url, method="GET"):
     validate_target(url)
 
     start_time = perf_counter()
+    timeout = float(os.getenv("REQUEST_TIMEOUT", "10"))
 
-    with httpx.Client(
-        timeout=10,
-        follow_redirects=False,
-        trust_env=False
-    ) as client:
-        response = client.request(method, url)
+    try:
+        with httpx.Client(
+            timeout=timeout,
+            follow_redirects=False,
+            trust_env=False
+        ) as client:
+            response = client.request(method, url)
 
-        elapsed_ms = round(
+            return {
+                "status_code": response.status_code,
+                "response_time": round(
+                    (perf_counter() - start_time) * 1000, 2
+                ),
+                "is_available": 200 <= response.status_code < 400,
+                "error_message": None
+            }
+
+    except httpx.TimeoutException:
+        error = "Request timed out"
+
+    except httpx.RequestError:
+        error = "Network connection failed"
+
+    return {
+        "status_code": None,
+        "response_time": round(
             (perf_counter() - start_time) * 1000, 2
-        )
-
-        return {
-            "status_code": response.status_code,
-            "response_time": elapsed_ms,
-            "is_available": 200 <= response.status_code < 400,
-            "error_message": None
-        }
+        ),
+        "is_available": False,
+        "error_message": error
+    }

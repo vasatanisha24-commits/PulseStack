@@ -79,3 +79,52 @@ def delete_endpoint(
         "message": "Endpoint deleted successfully",
         "endpoint_id": endpoint_id
     }
+
+
+from .monitor import check_endpoint
+
+
+@router.post("/{endpoint_id}/check")
+def run_monitoring_check(
+    endpoint_id: int,
+    db: Session = Depends(get_db)
+):
+    endpoint = db.get(Endpoint, endpoint_id)
+
+    if endpoint is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
+
+    if not endpoint.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="Endpoint is inactive"
+        )
+
+    try:
+        result = check_endpoint(
+            endpoint.url,
+            endpoint.method
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+    record = MonitoringResult(
+        endpoint_id=endpoint.id,
+        **result
+    )
+
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    return {
+        "check_id": record.id,
+        "endpoint_id": endpoint.id,
+        **result
+    }
