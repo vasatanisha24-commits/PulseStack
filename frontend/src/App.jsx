@@ -20,6 +20,7 @@ import { calculateMetrics } from './lib/metrics.js';
 import LiveStatus from './components/LiveStatus.jsx';
 import AvailabilityHistory from './components/AvailabilityHistory.jsx';
 import Incidents from './components/Incidents.jsx';
+import ReportExport from './components/ReportExport.jsx';
 import './App.css';
 
 const Overview = lazy(() => import('./components/Overview.jsx'));
@@ -234,6 +235,7 @@ export default function App() {
           </div>
 
           <div className="header-actions">
+            <ReportExport checks={metrics.checks} />
             <button
               className="button secondary-button"
               onClick={() => { setLoading(true); setError(''); load(); }}
@@ -325,6 +327,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
