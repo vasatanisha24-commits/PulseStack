@@ -1,0 +1,24 @@
+.alert-trigger { display:inline-flex;align-items:center;gap:7px; }
+.alert-count { color:#ffdcaa;background:#533723;border:1px solid #96653f;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700; }
+.alert-dialog { color:#eef5fa;background:#101b29;border:1px solid #344858;border-radius:22px;width:min(900px,calc(100vw - 28px));max-height:calc(100dvh - 42px);padding:0;margin:auto;overflow:auto;box-shadow:0 32px 100px #000b; }
+.alert-dialog::backdrop { background:#060b13c9;backdrop-filter:blur(8px); }
+.alert-shell { padding:clamp(18px,3vw,32px);background:radial-gradient(ellipse at 95% 0,#3b2924,transparent 45%),#101b29; }
+.alert-header,.alert-toolbar,.alert-rule,.alert-item { display:flex;align-items:center;justify-content:space-between;gap:14px; }
+.alert-header h2 { margin:0;font-size:30px;letter-spacing:-.04em; }
+.alert-header p,.alert-rules p,.alert-detail p,.alert-detail small { color:#a9bbc7;font-size:13px;margin:5px 0;line-height:1.5; }
+.alert-toolbar { margin:20px 0;flex-wrap:wrap; }
+.alert-toolbar label { color:#a9bbc7;font-size:13px;display:flex;gap:8px;align-items:center; }
+.alert-dialog select { color:#f0f6fa;background:#0d1927;border:1px solid #405260;border-radius:8px;padding:10px;font:inherit; }
+.alert-list,.alert-rules { display:grid;gap:9px; }
+.alert-item { background:#152536;border:1px solid #2a4152;border-radius:13px;padding:15px; }
+.alert-light { width:10px;height:10px;border-radius:50%;background:#ffb376;box-shadow:0 0 15px #ffb37688;flex:0 0 auto; }
+.alert-light.resolved { background:#51d7ac;box-shadow:0 0 15px #51d7ac88; }
+.alert-detail { flex:1;min-width:0;overflow-wrap:anywhere; }
+.alert-acknowledged { color:#96aeba;font-size:12px; }
+.alert-empty { color:#acbdc9;padding:22px;text-align:center;border:1px dashed #3d4e60;border-radius:12px; }
+.alert-rules { margin-top:24px;border-top:1px solid #344858;padding-top:20px; }
+.alert-rules h3 { margin:0;font-size:19px; }
+.alert-rule { padding:12px 0;border-bottom:1px solid #2b3e4d; }
+.alert-rule label { display:flex;gap:15px;align-items:center;justify-content:space-between;flex:1;min-width:0;overflow-wrap:anywhere; }
+.alert-error { color:#ffbcae;background:#4b292b;padding:12px;border-radius:10px; }
+@media(max-width:500px){.alert-item,.alert-rule,.alert-rule label{flex-wrap:wrap}.alert-header{align-items:start}.alert-item .button{margin-left:24px}}

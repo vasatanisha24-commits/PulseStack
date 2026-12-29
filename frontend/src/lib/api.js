@@ -44,6 +44,10 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  alertInbox: signal => request('/api/endpoints/alerts/inbox', { signal }),
+  alertCount: signal => request('/api/endpoints/alerts/unread-count', { signal }),
+  setAlertRule: (id, threshold) => request(`/api/endpoints/${id}/alert-rule`, { method: "PUT", body: JSON.stringify({ failure_threshold: threshold }) }),
+  acknowledgeAlert: id => request(`/api/endpoints/alerts/${id}/acknowledge`, { method: "PUT" }),
   reliabilitySummary: (days, signal) => request(`/api/endpoints/reliability/summary?days=${days}`, { signal }),
   setReliabilityTarget: (id, target) => request(`/api/endpoints/${id}/reliability-target`, { method: "PUT", body: JSON.stringify({ target_basis_points: target }) }),
   register: data => request('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }),
