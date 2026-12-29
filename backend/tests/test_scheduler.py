@@ -156,3 +156,36 @@ def test_scheduler_respects_batch_size(sessions):
     )
 
     assert count == 2
+
+
+def test_scheduler_records_failure_incident(sessions):
+    from app.models import Incident
+
+    with sessions() as db:
+        db.add(
+            Endpoint(
+                name="Unavailable service",
+                url="https://example.com"
+            )
+        )
+        db.commit()
+
+    def failed_check(url, method):
+        return {
+            "status_code": 503,
+            "response_time": 200,
+            "is_available": False,
+            "error_message": None
+        }
+
+    count = run_due_checks(
+        session_factory=sessions,
+        checker=failed_check
+    )
+
+    assert count == 1
+
+    with sessions() as db:
+        incident = db.query(Incident).one()
+        assert incident.failure_count == 1
+        assert incident.resolved_at is None

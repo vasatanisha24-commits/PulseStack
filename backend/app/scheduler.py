@@ -1,3 +1,4 @@
+from .incidents import persist_check
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -92,15 +93,12 @@ def run_due_checks(
                 ):
                     continue
 
-                db.add(
-                    MonitoringResult(
-                        endpoint_id=endpoint_id,
-                        **result
-                    )
+                record = persist_check(
+                    db, endpoint_id, result
                 )
 
-                db.commit()
-                completed += 1
+                if record is not None:
+                    completed += 1
 
         except ValueError:
             logger.warning(
@@ -115,3 +113,4 @@ def run_due_checks(
             )
 
     return completed
+

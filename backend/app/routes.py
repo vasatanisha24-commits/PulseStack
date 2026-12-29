@@ -1,3 +1,4 @@
+from .incidents import persist_check, delete_endpoint_with_history
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from .database import get_db
@@ -76,12 +77,11 @@ def delete_endpoint(
             detail="Endpoint not found"
         )
 
-    db.query(MonitoringResult).filter(
-        MonitoringResult.endpoint_id == endpoint_id
-    ).delete()
-
-    db.delete(endpoint)
-    db.commit()
+    if not delete_endpoint_with_history(db, endpoint_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Endpoint not found"
+        )
 
     return {
         "message": "Endpoint deleted successfully",
@@ -122,14 +122,13 @@ def run_monitoring_check(
             detail=str(exc)
         )
 
-    record = MonitoringResult(
-        endpoint_id=endpoint.id,
-        **result
-    )
+    record = persist_check(db, endpoint_id, result)
 
-    db.add(record)
-    db.commit()
-    db.refresh(record)
+    if record is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Endpoint is no longer available for monitoring"
+        )
 
     return {
         "check_id": record.id,
@@ -169,4 +168,5 @@ def get_monitoring_history(
         .limit(limit)
         .all()
     )
+
 
