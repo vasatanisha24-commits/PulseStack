@@ -72,3 +72,9 @@ def acknowledge(alert_id: int, db: Session = Depends(get_db), user: User = Depen
             alert.acknowledged_at = datetime.now(timezone.utc)
             db.commit()
         return alert_data(alert, incident, endpoint)
+
+@router.get('/alerts/unread-count')
+def unread_count(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    count = owned_alerts(db, user.id).filter(Alert.acknowledged_at.is_(None),
+                                             Incident.resolved_at.is_(None)).count()
+    return {'unread_open': count}

@@ -67,3 +67,10 @@ def test_rules_validate_and_persist(inbox):
                       json={'failure_threshold': 4}).status_code == 404
     rules = client.get('/api/endpoints/alerts/inbox', headers=header).json()['rules']
     assert rules == [{'endpoint_id': a[1], 'name': 'a', 'failure_threshold': 4}]
+
+def test_unread_open_count_is_account_scoped(inbox):
+    client, header, a, b = inbox
+    assert client.get('/api/endpoints/alerts/unread-count', headers=header).json() == {'unread_open': 1}
+    assert client.get('/api/endpoints/alerts/unread-count').status_code == 401
+    assert client.put(f'/api/endpoints/alerts/{a[2]}/acknowledge', headers=header).status_code == 200
+    assert client.get('/api/endpoints/alerts/unread-count', headers=header).json() == {'unread_open': 0}
