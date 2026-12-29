@@ -1,3 +1,4 @@
+import LatencyInsights from './LatencyInsights.jsx';
 import { Activity, Server, Clock, CheckCircle } from 'lucide-react';
 
 import {
@@ -148,6 +149,8 @@ export default function Overview({ metrics }) {
           </div>
         )}
       </div>
+      <LatencyInsights checks={metrics.checks} />
     </>
   );
 }
+

@@ -1,0 +1,79 @@
+.latency-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 22px 22px;
+}
+
+.latency-stat {
+  position: relative;
+  padding: 20px;
+  background: #121f2d;
+  border: 1px solid #29394a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.latency-stat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(
+    90deg, transparent, #46deb1, transparent
+  );
+  opacity: .5;
+}
+
+.latency-stat > span {
+  font-size: 12px;
+  color: #93a5b8;
+}
+
+.latency-stat strong {
+  display: block;
+  font-size: 29px;
+  letter-spacing: -1px;
+  margin: 14px 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.latency-stat strong small {
+  font-size: 13px;
+  color: #46deb1;
+  font-weight: 500;
+}
+
+.latency-stat p,
+.latency-note {
+  font-size: 11px;
+  color: #8fa1b6;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.latency-note {
+  padding: 0 22px 18px;
+}
+
+@media (max-width: 1000px) {
+  .latency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .latency-grid {
+    padding: 0 14px 16px;
+  }
+
+  .latency-stat {
+    padding: 15px;
+  }
+
+  .latency-stat strong {
+    font-size: 23px;
+  }
+}
