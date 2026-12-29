@@ -34,3 +34,11 @@ def health_check():
         "status": "healthy",
         "service": "pulsestack-api"
     }
+
+
+from .database import Base, engine
+from .routes import router
+
+Base.metadata.create_all(bind=engine)
+
+app.include_router(router)
