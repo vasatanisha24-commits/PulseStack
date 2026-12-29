@@ -40,3 +40,7 @@ class MonitoringResultResponse(BaseModel):
         if value.tzinfo is None:
             return value.replace(tzinfo=timezone.utc)
         return value
+
+
+class EndpointStateUpdate(BaseModel):
+    is_active: bool

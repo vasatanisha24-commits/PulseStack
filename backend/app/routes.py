@@ -170,3 +170,37 @@ def get_monitoring_history(
     )
 
 
+
+
+from .schemas import EndpointStateUpdate
+from .incidents import write_lock
+
+
+@router.patch(
+    "/{endpoint_id}/state",
+    response_model=EndpointResponse
+)
+def update_endpoint_state(
+    endpoint_id: int,
+    update: EndpointStateUpdate,
+    db: Session = Depends(get_db)
+):
+    with write_lock:
+        endpoint = db.get(
+            Endpoint,
+            endpoint_id,
+            populate_existing=True
+        )
+
+        if endpoint is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Endpoint not found"
+            )
+
+        endpoint.is_active = update.is_active
+
+        db.commit()
+        db.refresh(endpoint)
+
+        return endpoint

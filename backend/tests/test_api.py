@@ -244,3 +244,46 @@ def test_invalid_incident_status(client):
         "/api/incidents/?status=invalid"
     )
     assert response.status_code == 422
+
+
+def test_pause_and_resume_endpoint(client):
+    response = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "Controllable service",
+            "url": "https://example.com"
+        }
+    )
+
+    endpoint_id = response.json()["id"]
+
+    paused = client.patch(
+        f"/api/endpoints/{endpoint_id}/state",
+        json={"is_active": False}
+    )
+
+    assert paused.status_code == 200
+    assert paused.json()["is_active"] is False
+
+    check = client.post(
+        f"/api/endpoints/{endpoint_id}/check"
+    )
+
+    assert check.status_code == 400
+
+    resumed = client.patch(
+        f"/api/endpoints/{endpoint_id}/state",
+        json={"is_active": True}
+    )
+
+    assert resumed.status_code == 200
+    assert resumed.json()["is_active"] is True
+
+
+def test_update_missing_endpoint(client):
+    response = client.patch(
+        "/api/endpoints/999/state",
+        json={"is_active": False}
+    )
+
+    assert response.status_code == 404
