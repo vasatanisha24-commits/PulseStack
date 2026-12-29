@@ -1,3 +1,5 @@
+from .auth_routes import auth_router
+from .auth import get_jwt_secret
 from .incident_routes import incident_router
 import asyncio
 import os
@@ -14,6 +16,7 @@ from .worker import MonitoringWorker
 
 @asynccontextmanager
 async def lifespan(app):
+    get_jwt_secret()
     worker = MonitoringWorker()
 
     app.state.monitoring_worker = worker
@@ -73,5 +76,5 @@ def monitoring_status():
 Base.metadata.create_all(bind=engine)
 
 app.include_router(router)
+app.include_router(auth_router)
 app.include_router(incident_router)
-

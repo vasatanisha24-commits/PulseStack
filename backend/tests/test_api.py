@@ -287,3 +287,27 @@ def test_update_missing_endpoint(client):
     )
 
     assert response.status_code == 404
+
+
+def test_auth_registration_and_login(client):
+    data = {"email":"demo@example.com", "display_name":"Demo", "password":"local-test-password"}
+    response = client.post("/api/auth/register", json=data)
+    assert response.status_code == 201
+    assert "password" not in response.json()
+    assert "password_hash" not in response.json()
+    login = client.post("/api/auth/login", json={"email": data["email"], "password":data["password"]})
+    assert login.status_code == 200
+    profile = client.get("/api/auth/me", headers={"Authorization":"Bearer " + login.json()["access_token"]})
+    assert profile.status_code == 200
+    assert profile.json()["email"] == data["email"]
+
+def test_auth_invalid_credentials(client):
+    assert client.post("/api/auth/login",json={"email":"unknown@example.com","password":"wrong-password"}).status_code == 401
+
+def test_auth_rejects_unauthenticated_profile(client):
+    assert client.get("/api/auth/me").status_code == 401
+
+def test_auth_rejects_duplicate_account(client):
+    data={"email":"duplicate@example.com","display_name":"Demo","password":"local-test-password"}
+    assert client.post("/api/auth/register",json=data).status_code == 201
+    assert client.post("/api/auth/register",json=data).status_code == 409
