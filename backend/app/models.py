@@ -41,3 +41,53 @@ class MonitoringResult(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc)
     )
+
+
+from sqlalchemy import Index, text
+
+
+class Incident(Base):
+    __tablename__ = "incidents"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    endpoint_id = Column(
+        Integer,
+        ForeignKey("endpoints.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    opened_at = Column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    last_failure_at = Column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    resolved_at = Column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    failure_count = Column(
+        Integer,
+        nullable=False,
+        default=1
+    )
+
+    last_status_code = Column(Integer, nullable=True)
+    last_error = Column(Text, nullable=True)
+
+    __table_args__ = (
+        Index(
+            "uq_open_incident_per_endpoint",
+            "endpoint_id",
+            unique=True,
+            sqlite_where=text("resolved_at IS NULL"),
+            postgresql_where=text("resolved_at IS NULL")
+        ),
+    )
