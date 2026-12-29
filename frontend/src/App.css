@@ -320,7 +320,7 @@ h1 {
   height: var(--depth);
   top: 50px;
   transform-origin: top;
-  transform: rotateX(-90deg);
+  transform: rotateX(90deg);
   background: linear-gradient(180deg, #214940, #0a201d);
   display: flex;
   flex-direction: column;
@@ -353,7 +353,7 @@ h1 {
   left: 50px;
   top: 50px;
   transform-origin: left top;
-  transform: rotateZ(-90deg) rotateX(-90deg);
+  transform: rotateZ(-90deg) rotateX(90deg);
   background: linear-gradient(180deg, #28695c, #102b27);
 }
 
@@ -906,5 +906,38 @@ tbody tr:hover {
   .floating-indicator {
     bottom: 10px;
     right: 14px;
+  }
+}
+
+
+.pending .signal-dot {
+  background: #94a3b8;
+  box-shadow: none;
+}
+
+@media (min-width: 901px) {
+  .infrastructure {
+    min-height: 250px;
+  }
+
+  .infrastructure-copy {
+    padding: 26px 30px;
+  }
+
+  .infrastructure h2 {
+    font-size: clamp(30px, 3.5vw, 42px);
+    margin: 17px 0 10px;
+  }
+
+  .infrastructure p {
+    margin-bottom: 0;
+  }
+
+  .hero-stats {
+    margin-top: 20px;
+  }
+
+  .scene {
+    min-height: 250px;
   }
 }

@@ -5,7 +5,7 @@ export default function Infrastructure({ metrics }) {
 
   const state = down > 0
     ? 'degraded'
-    : operational > 0
+    : total > 0 && operational === total
       ? 'operational'
       : 'pending';
 
@@ -65,9 +65,10 @@ export default function Infrastructure({ metrics }) {
             ? 'Services operational'
             : state === 'degraded'
               ? 'Service issue detected'
-              : 'Awaiting first check'}
+              : 'Awaiting monitoring data'}
         </div>
       </div>
     </section>
   );
 }
+
