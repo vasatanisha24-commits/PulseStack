@@ -151,3 +151,35 @@ This remains a local development release. Production deployment requires HTTPS, 
 registration rate limits, controlled account onboarding, durable session/logout handling,
 database migrations for production PostgreSQL, and cross-worker scheduling coordination.
 Public demo endpoint validation remains restricted to the existing approved hosts.
+
+## Reliability objectives and reports
+
+Open **Reliability** from the authenticated dashboard header. Select a 1-, 7- or
+30-day window to view each owned service's check-success objective and incident
+spans. Refresh to query the latest persisted records, or export the current report
+as JSON. Endpoints with no checks remain unmeasured rather than receiving a
+perfect score.
+
+The default target is 99.90% successful checks; the accepted target range is
+90.00%–100.00%. Targets are stored per endpoint as integer basis points (9900 =
+99%). Meeting a target is decided using exact counts, not a rounded percentage.
+The allowed failure count is the floor of the selected sample count multiplied
+by the target's failure fraction; this is a budget for the observed sample, not
+a forecast or remaining time-based error budget. Fewer than 20 observations
+are flagged as a limited sample; this threshold is a UI heuristic.
+
+Check-success percentages are **not** measured continuous uptime or contractual
+SLA compliance. Manual checks and interruptions in scheduled monitoring affect
+the sample. Incident spans are clipped to the chosen report window; unresolved
+incidents extend to the report end, which can overstate downtime when monitoring
+is paused or interrupted. The report includes paused endpoints and never fills
+missing observations with synthetic checks.
+
+Authenticated API:
+- `GET /api/endpoints/reliability/summary?days=7` (1–90 days)
+- `PUT /api/endpoints/{endpoint_id}/reliability-target` with body
+  `{"target_basis_points": 9990}`
+
+Reports and target updates only operate on endpoints owned by the authenticated
+account. The existing database initializer creates the new targets table without
+altering older monitoring records. Deleting an endpoint also deletes its target.
