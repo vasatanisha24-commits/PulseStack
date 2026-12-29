@@ -107,3 +107,18 @@ class User(Base):
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime(timezone=True), nullable=False,
                         default=lambda: datetime.now(timezone.utc))
+
+
+from sqlalchemy import CheckConstraint
+
+
+class ReliabilityTarget(Base):
+    """Per-endpoint check-success objective in integer basis points."""
+    __tablename__ = "reliability_targets"
+
+    endpoint_id = Column(Integer, ForeignKey("endpoints.id", ondelete="CASCADE"), primary_key=True)
+    target_basis_points = Column(Integer, nullable=False, default=9990)
+    __table_args__ = (
+        CheckConstraint("target_basis_points >= 9000 AND target_basis_points <= 10000",
+                        name="ck_reliability_target_range"),
+    )
