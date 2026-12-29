@@ -1,122 +1,222 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useEffect, useCallback } from 'react';
 
-function App() {
-  const [count, setCount] = useState(0)
+import {
+  Activity,
+  LayoutDashboard,
+  Globe,
+  Plus,
+  RefreshCw
+} from 'lucide-react';
+
+import Infrastructure from './components/Infrastructure.jsx';
+import Overview from './components/Overview.jsx';
+import EndpointForm from './components/EndpointForm.jsx';
+import EndpointTable from './components/EndpointTable.jsx';
+import RecentActivity from './components/RecentActivity.jsx';
+
+import { api } from './lib/api.js';
+import { calculateMetrics } from './lib/metrics.js';
+
+import './App.css';
+
+export default function App() {
+  const [endpoints, setEndpoints] = useState([]);
+  const [histories, setHistories] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [action, setAction] = useState('');
+  const [error, setError] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [connected, setConnected] = useState(false);
+
+  const load = useCallback(async (signal) => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const services = await api.endpoints(signal);
+
+      const entries = await Promise.all(
+        services.map(async endpoint => [
+          endpoint.id,
+          await api.history(endpoint.id, signal)
+        ])
+      );
+
+      if (signal?.aborted) return;
+
+      setEndpoints(services);
+      setHistories(Object.fromEntries(entries));
+      setConnected(true);
+
+    } catch (err) {
+      if (err.name === 'AbortError' || signal?.aborted) return;
+
+      setConnected(false);
+      setError(err.message);
+
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+
+    return () => controller.abort();
+  }, [load]);
+
+  async function perform(message, operation) {
+    setAction(message);
+    setError('');
+
+    try {
+      await operation();
+      await load();
+      return true;
+
+    } catch (err) {
+      setError(err.message);
+      return false;
+
+    } finally {
+      setAction('');
+    }
+  }
+
+  const metrics = calculateMetrics(endpoints, histories);
+  const busy = loading || Boolean(action);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="workspace">
+      <aside className="sidebar">
+        <a className="brand" href="#overview">
+          <div className="brand-icon">
+            <Activity size={23} />
+          </div>
+          <div>
+            <strong>PulseStack</strong>
+            <small>Observability</small>
+          </div>
+        </a>
 
-      <div className="ticks"></div>
+        <nav aria-label="Workspace navigation">
+          <span className="nav-label">WORKSPACE</span>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <a href="#overview">
+            <LayoutDashboard size={18} />
+            Overview
+          </a>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          <a href="#endpoints">
+            <Globe size={18} />
+            Endpoints
+          </a>
+
+          <a href="#activity">
+            <Activity size={18} />
+            Activity
+          </a>
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="connection-status">
+            <span className={`connection-dot ${connected ? 'online' : ''}`} />
+
+            <div>
+              <strong>
+                {connected
+                  ? 'API connected'
+                  : loading
+                    ? 'Connecting'
+                    : 'API disconnected'}
+              </strong>
+              <small>Monitoring backend</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-content" id="overview">
+        <header className="page-header">
+          <div>
+            <div className="breadcrumb">
+              Workspace / Overview
+            </div>
+            <h1>Infrastructure overview</h1>
+            <p>Monitor service health and performance.</p>
+          </div>
+
+          <div className="header-actions">
+            <button
+              className="button secondary-button"
+              onClick={() => load()}
+              disabled={busy}
+            >
+              <RefreshCw
+                size={17}
+                className={loading ? 'spinning' : ''}
+              />
+              Refresh
+            </button>
+
+            <button
+              className="button primary-button"
+              onClick={() => setShowForm(value => !value)}
+              disabled={busy}
+              aria-expanded={showForm}
+            >
+              <Plus size={19} />
+              Add endpoint
+            </button>
+          </div>
+        </header>
+
+        {error && (
+          <div className="error-banner" role="alert">
+            {error}
+          </div>
+        )}
+
+        {(loading || action) && (
+          <div className="loading-banner" role="status">
+            <RefreshCw className="spinning" size={15} />
+            {action || 'Synchronizing monitoring data'}
+          </div>
+        )}
+
+        <Infrastructure metrics={metrics} />
+
+        {showForm && (
+          <EndpointForm
+            disabled={busy}
+            onClose={() => setShowForm(false)}
+            onCreate={data =>
+              perform('Registering endpoint...', () => api.create(data))
+            }
+          />
+        )}
+
+        <Overview metrics={metrics} />
+
+        <EndpointTable
+          endpoints={endpoints}
+          latest={metrics.latest}
+          busy={busy}
+          onCheck={id =>
+            perform('Running monitoring check...', () => api.check(id))
+          }
+          onRemove={id =>
+            perform('Removing endpoint...', () => api.remove(id))
+          }
+        />
+
+        <RecentActivity checks={metrics.checks} />
+
+        <footer className="page-footer">
+          PulseStack &middot; Monitoring workspace
+        </footer>
+      </main>
+    </div>
+  );
 }
-
-export default App
