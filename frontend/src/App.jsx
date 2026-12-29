@@ -27,7 +27,7 @@ const Overview = lazy(() => import('./components/Overview.jsx'));
 
 
 
-export default function App() {
+export default function App({ user, onLogout }) {
   const [endpoints, setEndpoints] = useState([]);
   const [histories, setHistories] = useState({});
   const [loading, setLoading] = useState(true);
@@ -227,6 +227,7 @@ export default function App() {
       <main className="main-content" id="overview">
         <header className="page-header">
           <div>
+            <div className="auth-userline">{user.display_name}</div>
             <div className="breadcrumb">
               Workspace / Overview
             </div>
@@ -235,6 +236,7 @@ export default function App() {
           </div>
 
           <div className="header-actions">
+            <button className="button secondary-button" onClick={onLogout} aria-label={`Sign out ${user.display_name}`}>Sign out</button>
             <ReportExport checks={metrics.checks} />
             <button
               className="button secondary-button"
@@ -327,14 +329,3 @@ export default function App() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
