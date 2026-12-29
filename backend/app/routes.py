@@ -15,6 +15,14 @@ def create_endpoint(
     endpoint: EndpointCreate,
     db: Session = Depends(get_db)
 ):
+    try:
+        validate_target(str(endpoint.url))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
     new_endpoint = Endpoint(
         name=endpoint.name,
         url=str(endpoint.url),
@@ -81,7 +89,7 @@ def delete_endpoint(
     }
 
 
-from .monitor import check_endpoint
+from .monitor import check_endpoint, validate_target
 
 
 @router.post("/{endpoint_id}/check")
@@ -161,3 +169,4 @@ def get_monitoring_history(
         .limit(limit)
         .all()
     )
+

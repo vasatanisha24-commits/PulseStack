@@ -162,3 +162,15 @@ def test_missing_endpoint_history(client):
         "/api/endpoints/999/history"
     )
     assert response.status_code == 404
+
+
+def test_unapproved_target_registration(client):
+    response = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "Restricted target",
+            "url": "https://example.org"
+        }
+    )
+
+    assert response.status_code == 400
