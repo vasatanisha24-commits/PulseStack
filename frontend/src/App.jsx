@@ -1,3 +1,4 @@
+import Reliability from './components/Reliability.jsx';
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 
 import {
@@ -236,6 +237,7 @@ export default function App({ user, onLogout }) {
           </div>
 
           <div className="header-actions">
+            <Reliability />
             <button className="button secondary-button" onClick={onLogout} aria-label={`Sign out ${user.display_name}`}>Sign out</button>
             <ReportExport checks={metrics.checks} />
             <button

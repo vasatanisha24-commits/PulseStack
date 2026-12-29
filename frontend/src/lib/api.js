@@ -44,6 +44,8 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  reliabilitySummary: (days, signal) => request(`/api/endpoints/reliability/summary?days=${days}`, { signal }),
+  setReliabilityTarget: (id, target) => request(`/api/endpoints/${id}/reliability-target`, { method: "PUT", body: JSON.stringify({ target_basis_points: target }) }),
   register: data => request('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }),
   login: data => request('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   profile: signal => request('/api/auth/me', { signal }),
