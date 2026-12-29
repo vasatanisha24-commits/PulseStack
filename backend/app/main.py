@@ -1,3 +1,4 @@
+from .incident_routes import incident_router
 import asyncio
 import os
 
@@ -72,3 +73,5 @@ def monitoring_status():
 Base.metadata.create_all(bind=engine)
 
 app.include_router(router)
+app.include_router(incident_router)
+

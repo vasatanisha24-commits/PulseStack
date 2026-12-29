@@ -174,3 +174,73 @@ def test_unapproved_target_registration(client):
     )
 
     assert response.status_code == 400
+
+
+def test_incident_api_lifecycle(client, monkeypatch):
+    from app import routes
+
+    endpoint = client.post(
+        "/api/endpoints/",
+        json={
+            "name": "Incident test",
+            "url": "https://example.com"
+        }
+    ).json()
+
+    endpoint_id = endpoint["id"]
+
+    monkeypatch.setattr(
+        routes,
+        "check_endpoint",
+        lambda url, method: {
+            "status_code": 503,
+            "response_time": 200,
+            "is_available": False,
+            "error_message": None
+        }
+    )
+
+    client.post(f"/api/endpoints/{endpoint_id}/check")
+    client.post(f"/api/endpoints/{endpoint_id}/check")
+
+    incidents = client.get(
+        "/api/incidents/?status=open"
+    ).json()
+
+    assert len(incidents) == 1
+    assert incidents[0]["failure_count"] == 2
+
+    monkeypatch.setattr(
+        routes,
+        "check_endpoint",
+        lambda url, method: {
+            "status_code": 200,
+            "response_time": 100,
+            "is_available": True,
+            "error_message": None
+        }
+    )
+
+    client.post(f"/api/endpoints/{endpoint_id}/check")
+
+    assert client.get(
+        "/api/incidents/?status=open"
+    ).json() == []
+
+    resolved = client.get(
+        "/api/incidents/?status=resolved"
+    ).json()
+
+    assert len(resolved) == 1
+    assert resolved[0]["resolved_at"] is not None
+
+    client.delete(f"/api/endpoints/{endpoint_id}")
+
+    assert client.get("/api/incidents/").json() == []
+
+
+def test_invalid_incident_status(client):
+    response = client.get(
+        "/api/incidents/?status=invalid"
+    )
+    assert response.status_code == 422
