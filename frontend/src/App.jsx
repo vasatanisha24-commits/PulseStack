@@ -18,6 +18,7 @@ import { api } from './lib/api.js';
 import { calculateMetrics } from './lib/metrics.js';
 
 import LiveStatus from './components/LiveStatus.jsx';
+import AvailabilityHistory from './components/AvailabilityHistory.jsx';
 import './App.css';
 
 const Overview = lazy(() => import('./components/Overview.jsx'));
@@ -292,6 +293,11 @@ export default function App() {
           }
         />
 
+        <AvailabilityHistory
+          endpoints={endpoints}
+          histories={histories}
+        />
+
         <RecentActivity checks={metrics.checks} />
 
         <footer className="page-footer">
@@ -301,6 +307,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
