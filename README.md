@@ -183,3 +183,25 @@ Authenticated API:
 Reports and target updates only operate on endpoints owned by the authenticated
 account. The existing database initializer creates the new targets table without
 altering older monitoring records. Deleting an endpoint also deletes its target.
+
+## Alert inbox
+
+Open **Alerts** from the authenticated header. The unread counter polls every
+30 seconds, and the inbox displays up to 50 newest notifications. Configure
+one to ten consecutive failed checks per endpoint (default two). A threshold
+is evaluated on the next failed check, creating at most one alert for each
+incident. A successful check resolves the underlying incident; acknowledgement
+only marks the notification as reviewed. Previously resolved incidents are
+not backfilled. An open incident predating the feature can trigger an alert
+on its next qualifying failed check.
+
+Authenticated routes:
+- `GET /api/endpoints/alerts/inbox`
+- `GET /api/endpoints/alerts/unread-count`
+- `PUT /api/endpoints/{endpoint_id}/alert-rule` with `{"failure_threshold": 2}`
+- `PUT /api/endpoints/alerts/{alert_id}/acknowledge`
+
+In-app alerts are persisted in the same transaction as observed monitoring
+results. No email, SMS or external notifications are sent. Paused services
+do not produce new checks. The existing single-process scheduler and write
+lock remain development-only; a multi-worker deployment needs coordination.
