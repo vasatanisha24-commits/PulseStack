@@ -292,6 +292,12 @@ export default function App() {
         <Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Overview metrics={metrics} /></Suspense>
 
         <EndpointTable
+          onToggle={(id, isActive) =>
+            perform(
+              isActive ? 'Resuming endpoint...' : 'Pausing endpoint...',
+              () => api.setActive(id, isActive)
+            )
+          }
           endpoints={endpoints}
           latest={metrics.latest}
           busy={busy}
@@ -319,6 +325,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 

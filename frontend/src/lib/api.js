@@ -55,6 +55,12 @@ export const api = {
       body: JSON.stringify(data)
     }),
 
+  setActive: (id, isActive) =>
+    request(`/api/endpoints/${id}/state`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_active: isActive })
+    }),
+
   remove: (id) =>
     request(`/api/endpoints/${id}`, {
       method: 'DELETE'
@@ -70,5 +76,6 @@ export const api = {
       signal
     })
 };
+
 
 
