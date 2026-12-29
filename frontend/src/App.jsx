@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense, lazy, Suspense } from 'react';
 
 import {
   Activity,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 import Infrastructure from './components/Infrastructure.jsx';
-import Overview from './components/Overview.jsx';
+
 import EndpointForm from './components/EndpointForm.jsx';
 import EndpointTable from './components/EndpointTable.jsx';
 import RecentActivity from './components/RecentActivity.jsx';
@@ -18,6 +18,10 @@ import { api } from './lib/api.js';
 import { calculateMetrics } from './lib/metrics.js';
 
 import './App.css';
+
+const Overview = lazy(() => import('./components/Overview.jsx'));
+
+const Overview = lazy(() => import('./components/Overview.jsx'));
 
 export default function App() {
   const [endpoints, setEndpoints] = useState([]);
@@ -195,7 +199,7 @@ export default function App() {
           />
         )}
 
-        <Overview metrics={metrics} />
+        <Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Overview metrics={metrics} /></Suspense></Suspense>
 
         <EndpointTable
           endpoints={endpoints}
@@ -218,4 +222,6 @@ export default function App() {
     </div>
   );
 }
+
+
 
