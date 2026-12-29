@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 
 import {
   Activity,
@@ -21,7 +21,7 @@ import './App.css';
 
 const Overview = lazy(() => import('./components/Overview.jsx'));
 
-const Overview = lazy(() => import('./components/Overview.jsx'));
+
 
 export default function App() {
   const [endpoints, setEndpoints] = useState([]);
@@ -32,41 +32,66 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [connected, setConnected] = useState(false);
 
-  const load = useCallback(async (signal) => {
+  const fetchWorkspace = useCallback(async (signal) => {
+    const services = await api.endpoints(signal);
 
-    try {
-      const services = await api.endpoints(signal);
+    const entries = await Promise.all(
+      services.map(async endpoint => [
+        endpoint.id,
+        await api.history(endpoint.id, signal)
+      ])
+    );
 
-      const entries = await Promise.all(
-        services.map(async endpoint => [
-          endpoint.id,
-          await api.history(endpoint.id, signal)
-        ])
-      );
-
-      if (signal?.aborted) return;
-
-      setEndpoints(services);
-      setHistories(Object.fromEntries(entries));
-      setConnected(true);
-
-    } catch (err) {
-      if (err.name === 'AbortError' || signal?.aborted) return;
-
-      setConnected(false);
-      setError(err.message);
-
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
+    return {
+      endpoints: services,
+      histories: Object.fromEntries(entries)
+    };
   }, []);
+
+  const applyWorkspace = useCallback((data) => {
+    setEndpoints(data.endpoints);
+    setHistories(data.histories);
+    setConnected(true);
+  }, []);
+
+  const handleLoadError = useCallback((err) => {
+    setConnected(false);
+    setError(err.message);
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await fetchWorkspace();
+      applyWorkspace(data);
+    } catch (err) {
+      handleLoadError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchWorkspace, applyWorkspace, handleLoadError]);
 
   useEffect(() => {
     const controller = new AbortController();
-    load(controller.signal);
+
+    fetchWorkspace(controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) {
+          applyWorkspace(data);
+        }
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          handleLoadError(err);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
 
     return () => controller.abort();
-  }, [load]);
+  }, [fetchWorkspace, applyWorkspace, handleLoadError]);
 
   async function perform(message, operation) {
     setAction(message);
@@ -199,7 +224,7 @@ export default function App() {
           />
         )}
 
-        <Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Overview metrics={metrics} /></Suspense></Suspense>
+        <Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Overview metrics={metrics} /></Suspense>
 
         <EndpointTable
           endpoints={endpoints}
@@ -222,6 +247,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
