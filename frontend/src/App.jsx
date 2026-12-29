@@ -17,6 +17,7 @@ import RecentActivity from './components/RecentActivity.jsx';
 import { api } from './lib/api.js';
 import { calculateMetrics } from './lib/metrics.js';
 
+import LiveStatus from './components/LiveStatus.jsx';
 import './App.css';
 
 const Overview = lazy(() => import('./components/Overview.jsx'));
@@ -31,9 +32,14 @@ export default function App() {
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [scheduler, setScheduler] = useState(null);
+  const [lastSync, setLastSync] = useState(null);
 
   const fetchWorkspace = useCallback(async (signal) => {
-    const services = await api.endpoints(signal);
+    const [services, schedulerStatus] = await Promise.all([
+      api.endpoints(signal),
+      api.monitoringStatus(signal)
+    ]);
 
     const entries = await Promise.all(
       services.map(async endpoint => [
@@ -44,7 +50,8 @@ export default function App() {
 
     return {
       endpoints: services,
-      histories: Object.fromEntries(entries)
+      histories: Object.fromEntries(entries),
+      scheduler: schedulerStatus
     };
   }, []);
 
@@ -52,6 +59,9 @@ export default function App() {
     setEndpoints(data.endpoints);
     setHistories(data.histories);
     setConnected(true);
+    setScheduler(data.scheduler);
+    setLastSync(Date.now());
+    setError('');
   }, []);
 
   const handleLoadError = useCallback((err) => {
@@ -214,6 +224,12 @@ export default function App() {
 
         <Infrastructure metrics={metrics} />
 
+        <LiveStatus
+          scheduler={scheduler}
+          connected={connected}
+          lastSync={lastSync}
+        />
+
         {showForm && (
           <EndpointForm
             disabled={busy}
@@ -247,6 +263,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 

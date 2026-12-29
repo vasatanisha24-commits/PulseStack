@@ -37,6 +37,9 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  monitoringStatus: (signal) =>
+    request('/api/monitoring/status', { signal }),
+
   health: (signal) =>
     request('/health', { signal }),
 
@@ -64,3 +67,4 @@ export const api = {
       signal
     })
 };
+
