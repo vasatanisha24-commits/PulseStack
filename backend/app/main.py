@@ -1,17 +1,44 @@
+import asyncio
+import os
+
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import os
+
+from .database import Base, engine
+from .routes import router
+from .worker import MonitoringWorker
+
+
+@asynccontextmanager
+async def lifespan(app):
+    worker = MonitoringWorker()
+
+    app.state.monitoring_worker = worker
+
+    worker.start()
+
+    try:
+        yield
+    finally:
+        await asyncio.to_thread(worker.stop)
+
 
 app = FastAPI(
     title="PulseStack API",
     description="API monitoring and system health platform",
-    version="0.1.0"
+    version="0.2.0",
+    lifespan=lifespan
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+        os.getenv(
+            "FRONTEND_ORIGIN",
+            "http://localhost:5173"
+        )
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -23,7 +50,7 @@ app.add_middleware(
 def root():
     return {
         "application": "PulseStack",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "message": "Monitoring API is running"
     }
 
@@ -36,8 +63,11 @@ def health_check():
     }
 
 
-from .database import Base, engine
-from .routes import router
+@app.get("/api/monitoring/status")
+def monitoring_status():
+    worker = app.state.monitoring_worker
+    return worker.status()
+
 
 Base.metadata.create_all(bind=engine)
 
