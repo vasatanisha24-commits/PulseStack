@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from threading import RLock
 
 from .models import Endpoint, MonitoringResult, Incident, User, ReliabilityTarget, Alert, AlertRule
+from .alert_engine import evaluate_incident_alert
 
 write_lock = RLock()
 
@@ -68,6 +69,8 @@ def persist_check(db, endpoint_id, result):
                     incident.last_error = result.get(
                         "error_message"
                     )
+
+                evaluate_incident_alert(db, incident, now)
 
             elif incident is not None:
                 incident.resolved_at = now
