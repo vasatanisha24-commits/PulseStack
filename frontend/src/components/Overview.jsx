@@ -1,3 +1,4 @@
+import ServiceAnalytics from './ServiceAnalytics.jsx';
 import LatencyInsights from './LatencyInsights.jsx';
 import { Activity, Server, Clock, CheckCircle } from 'lucide-react';
 
@@ -13,7 +14,7 @@ import {
 
 import { formatTime } from '../lib/metrics.js';
 
-export default function Overview({ metrics }) {
+export default function Overview({ metrics, endpoints, histories }) {
   const cards = [
     {
       title: 'Monitored endpoints',
@@ -150,7 +151,13 @@ export default function Overview({ metrics }) {
         )}
       </div>
       <LatencyInsights checks={metrics.checks} />
+
+      <ServiceAnalytics
+        endpoints={endpoints}
+        histories={histories}
+      />
     </>
   );
 }
+
 

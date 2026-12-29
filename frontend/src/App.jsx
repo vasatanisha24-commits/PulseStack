@@ -289,7 +289,7 @@ export default function App() {
           />
         )}
 
-        <Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Overview metrics={metrics} /></Suspense>
+        <Suspense fallback={<div className="panel empty-state">Loading analytics...</div>}><Overview metrics={metrics} endpoints={endpoints} histories={histories} /></Suspense>
 
         <EndpointTable
           onToggle={(id, isActive) =>
@@ -325,6 +325,7 @@ export default function App() {
     </div>
   );
 }
+
 
 
 
