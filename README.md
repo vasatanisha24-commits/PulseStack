@@ -244,3 +244,37 @@ marks previously fetched data as stale on a connection failure.
 API: owner-only `GET/PUT /api/endpoints/status-page/settings`, `POST .../publish`,
 `POST .../unpublish`, `POST .../rotate`; published read-only
 `GET /api/endpoints/status-page/public/{slug}`.
+
+## Reproducible deployment rehearsal
+
+The Docker Compose bundle starts a single backend process with a persistent SQLite
+volume and a production frontend served by Nginx. API requests use the same origin,
+and only the frontend is published, on loopback. This is a local rehearsal, **not**
+a publicly hosted deployment.
+
+From the project root in PowerShell, with Docker Desktop running:
+
+```powershell
+$env:PULSESTACK_JWT_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8081/health
+```
+
+Open http://127.0.0.1:8081 and create a throwaway demo account. The compose database is
+separate from your development database. To keep sessions valid across restarts,
+reuse the same secret through a secure environment or secret manager. Do not commit it.
+The named volume persists with `docker compose down`; **do not** run `down -v` unless
+you intentionally want to delete the container data.
+
+Review GitHub Actions' Verify application workflow and confirm backend and frontend
+checks pass. Before external hosting, configure HTTPS, restricted ingress, auth and
+request throttling at the edge, secret management, persistent storage and tested
+backups. Keep the backend private: forwarded client headers are trusted only because
+the supplied Nginx proxy overwrites them at the internal boundary. Verify that the
+monitoring target allowlist cannot access internal hosts and that scheduled monitoring
+is enabled through the existing app configuration only when wanted. A single backend
+worker avoids duplicate scheduler loops; do not scale it until scheduling is coordinated.
+Public status pages are opt-in and may reveal public labels, service state and incident
+timings; share only deliberately published links. No uptime guarantee is implied.
