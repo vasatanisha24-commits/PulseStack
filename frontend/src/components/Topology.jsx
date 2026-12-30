@@ -1,3 +1,4 @@
+import TopologyDetail from './TopologyDetail.jsx';
 import {useRef,useState} from 'react';
 import {api} from '../lib/api.js';
 import './Topology.css';
@@ -13,11 +14,12 @@ function Node({node,selected,onSelect}){
 
 export default function Topology(){
   const dialog=useRef(null),pending=useRef(null);
+  const [revision,setRevision]=useState(0);
   const [nodes,setNodes]=useState(null),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[selected,setSelected]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false);
   async function load(){
     pending.current?.abort();
     const c=new AbortController();pending.current=c;setLoading(true);setError('');
-    try{const data=await api.topology(c.signal);if(!c.signal.aborted){setNodes(data.nodes);setSelected(old=>data.nodes.some(n=>n.id===old)?old:data.nodes[0]?.id??null);}}
+    try{const data=await api.topology(c.signal);if(!c.signal.aborted){setNodes(data.nodes);setRevision(n=>n+1);setSelected(old=>data.nodes.some(n=>n.id===old)?old:data.nodes[0]?.id??null);}}
     catch(err){if(!c.signal.aborted)setError(err.message);}
     finally{if(!c.signal.aborted)setLoading(false);}
   }
@@ -33,7 +35,7 @@ export default function Topology(){
         {nodes&&<><p className="top-caption">{visible.length} of {nodes.length} services · independent monitoring targets, not inferred dependency links</p>
           <section className="top-grid" aria-label="Monitored services">{visible.map(node=><Node key={node.id} node={node} selected={current?.id===node.id} onSelect={setSelected}/>)}</section>
           {!visible.length&&<p className="top-empty">No services match this view.</p>}
-          {current&&<section className="top-detail"><h3>{current.name}</h3><p>{current.method} · {current.url}</p><p>{labels[current.status]} · {current.checked_at?new Date(current.checked_at).toLocaleString():'No recorded check'}</p></section>}
+          {current&&<TopologyDetail key={current.id} node={current} revision={revision}/>}
         </>}
       </div>
     </dialog>
