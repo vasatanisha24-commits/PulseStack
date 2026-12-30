@@ -86,3 +86,13 @@ def test_public_payload_redacted_and_link_can_be_revoked(status_client):
     assert client.get(BASE_URL+'/public/'+replacement).status_code==200
     client.post(BASE_URL+'/unpublish',headers=a)
     assert client.get(BASE_URL+'/public/'+replacement).status_code==404
+
+def test_public_incidents_only_include_selected_services(status_client):
+    client,a,b,(chosen,hidden,other)=status_client
+    slug=make_draft(client,a,chosen)['slug']
+    client.post(BASE_URL+'/publish',headers=a)
+    incidents=client.get(BASE_URL+'/public/'+slug).json()['incidents']
+    assert len(incidents)==1
+    assert set(incidents[0])=={'label','opened_at','resolved_at'}
+    assert incidents[0]['label']=='Public API'
+    assert incidents[0]['resolved_at'] is None

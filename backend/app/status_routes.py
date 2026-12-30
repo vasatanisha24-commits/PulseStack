@@ -129,4 +129,17 @@ def public_status(slug:str,response:Response,db:Session=Depends(get_db)):
     ).filter(StatusPageService.owner_id==page.owner_id,Endpoint.owner_id==page.owner_id).order_by(StatusPageService.label).all()
     services=[{'label':label,'status':service_state(active,available),'checked_at':stamp(checked_at)}
               for label,active,available,checked_at in rows]
-    return {'title':page.title,'overall_status':overall_state(s['status'] for s in services),'services':services}
+    return {'title':page.title,'overall_status':overall_state(s['status'] for s in services),'services':services,
+            'incidents':recent_public_incidents(db,page.owner_id)}
+
+def recent_public_incidents(db,owner_id):
+    from datetime import timedelta
+    cutoff=datetime.now(timezone.utc)-timedelta(days=7)
+    rows=db.query(StatusPageService.label,Incident.opened_at,Incident.resolved_at).select_from(StatusPageService).join(
+        Endpoint,Endpoint.id==StatusPageService.endpoint_id
+    ).join(Incident,Incident.endpoint_id==Endpoint.id).filter(
+        StatusPageService.owner_id==owner_id,Endpoint.owner_id==owner_id,
+        or_(Incident.resolved_at.is_(None),Incident.resolved_at>=cutoff)
+    ).order_by(Incident.opened_at.desc(),Incident.id.desc()).limit(20).all()
+    return [{'label':label,'opened_at':stamp(opened),'resolved_at':stamp(resolved)}
+            for label,opened,resolved in rows]
