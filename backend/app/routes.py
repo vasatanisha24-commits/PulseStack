@@ -9,6 +9,7 @@ from .incidents import persist_check, delete_endpoint_with_history, write_lock
 from .reliability_routes import router as reliability_router
 from .alert_routes import router as alert_router
 from .topology_routes import router as topology_router
+from .status_routes import router as status_router
 
 router = APIRouter(prefix="/api/endpoints", tags=["Endpoints"])
 
@@ -80,3 +81,4 @@ def update_endpoint_state(endpoint_id: int, update: EndpointStateUpdate,
 router.include_router(reliability_router)
 router.include_router(alert_router)
 router.include_router(topology_router)
+router.include_router(status_router)
