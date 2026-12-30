@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from threading import RLock
 
-from .models import Endpoint, MonitoringResult, Incident, User, ReliabilityTarget, Alert, AlertRule
+from .models import Endpoint, MonitoringResult, Incident, User, ReliabilityTarget, Alert, AlertRule, StatusPageService
 from .alert_engine import evaluate_incident_alert
 
 write_lock = RLock()
@@ -113,6 +113,7 @@ def delete_endpoint_with_history(db, endpoint_id):
                 ReliabilityTarget.endpoint_id == endpoint_id
             ).delete(synchronize_session=False)
 
+            db.query(StatusPageService).filter(StatusPageService.endpoint_id == endpoint_id).delete(synchronize_session=False)
             db.delete(endpoint)
 
             db.commit()

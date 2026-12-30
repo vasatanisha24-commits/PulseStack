@@ -139,3 +139,19 @@ class Alert(Base):
     incident_id = Column(Integer, ForeignKey('incidents.id', ondelete='CASCADE'), unique=True, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False)
     acknowledged_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class StatusPage(Base):
+    __tablename__='status_pages'
+    owner_id=Column(Integer,ForeignKey('users.id',ondelete='CASCADE'),primary_key=True)
+    slug=Column(String(64),unique=True,nullable=False,index=True)
+    title=Column(String(80),nullable=False)
+    is_published=Column(Boolean,nullable=False,default=False)
+    updated_at=Column(DateTime(timezone=True),nullable=False,default=lambda:datetime.now(timezone.utc))
+
+
+class StatusPageService(Base):
+    __tablename__='status_page_services'
+    owner_id=Column(Integer,ForeignKey('status_pages.owner_id',ondelete='CASCADE'),primary_key=True)
+    endpoint_id=Column(Integer,ForeignKey('endpoints.id',ondelete='CASCADE'),primary_key=True)
+    label=Column(String(80),nullable=False)
