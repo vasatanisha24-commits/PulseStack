@@ -278,3 +278,27 @@ is enabled through the existing app configuration only when wanted. A single bac
 worker avoids duplicate scheduler loops; do not scale it until scheduling is coordinated.
 Public status pages are opt-in and may reveal public labels, service state and incident
 timings; share only deliberately published links. No uptime guarantee is implied.
+
+## Deployment smoke check and gateway controls
+
+The same-origin local Compose gateway limits bursts on registration and login,
+rejects framing, sets a restrictive referrer policy, and avoids logging API URLs
+that may contain shareable status identifiers. The backend container does not
+emit request access logs. Preserve sanitized application/event monitoring in a
+real deployment.
+
+Rebuild the local rehearsal stack, confirm health, and run the read-only smoke
+test from the repository root:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+python -B scripts/smoke_check.py http://127.0.0.1:8081
+```
+
+For a hosted HTTPS deployment, substitute the real origin. The check validates
+the frontend shell, API health and anonymous access rejection. It does not
+create a user, monitor a target, publish a status page, or establish scheduler
+behavior. Before external hosting, configure persistent storage, TLS, trusted
+client IP handling, edge throttling and approved monitoring targets. Keep the
+backend private and review the configuration with real Docker builds first.
