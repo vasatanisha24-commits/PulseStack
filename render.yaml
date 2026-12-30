@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tanisha-pulsestack-demo
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: PULSESTACK_JWT_SECRET
+        generateValue: true
+      - key: MONITORING_ENABLED
+        value: "false"

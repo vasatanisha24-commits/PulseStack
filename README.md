@@ -302,3 +302,44 @@ create a user, monitor a target, publish a status page, or establish scheduler
 behavior. Before external hosting, configure persistent storage, TLS, trusted
 client IP handling, edge throttling and approved monitoring targets. Keep the
 backend private and review the configuration with real Docker builds first.
+
+## Free hosted portfolio demo
+
+The root Dockerfile.render packages the React build, the private loopback
+FastAPI server and the same-origin Nginx gateway in one web service. The process
+supervisor waits for API readiness before opening the gateway and shuts down
+both child processes if one exits. The normal local Docker Compose setup is
+unchanged. The browser displays a public-demo notice only in the hosted build.
+
+**This is an ephemeral demonstration, not durable hosting.**
+Render's free web services can sleep while idle; local SQLite data, accounts
+and links may disappear on restarts/deploys. Use fictional data and unique demo
+passwords, never genuine financial records, sensitive endpoint labels, secrets,
+or passwords reused elsewhere. Scheduled checks are intentionally OFF; manually check only approved public targets. Do not advertise continuous uptime on free hosting.
+
+1. Review and push the repository to GitHub.
+2. Sign in to https://dashboard.render.com/ and choose New > Blueprint.
+3. Connect this GitHub repository and its main branch. The root render.yaml
+   explicitly selects a Docker web service on the Free plan with no disk or
+   paid resources. Review the cost before creating it; stop if it is not free.
+4. Deploy the Blueprint. Wait for the service to become Live and open its
+   assigned HTTPS URL. Render generates a random JWT secret from the Blueprint; do not print or copy it into Git.
+5. Warm the service by visiting its website after a cold start. From your
+   repository root, run the smoke check against the actual assigned origin:
+   `python -B scripts/smoke_check.py https://YOUR-SERVICE.onrender.com`.
+6. Run the manual "Validate hosted demo container" workflow in GitHub Actions
+   if you want a separate build-and-smoke rehearsal. It uses a disposable
+   container and does not create any external service.
+
+Auto-deploy is off to avoid resetting demo data on every push. When ready to
+update, explicitly deploy the latest commit in Render. The provided gateway
+uses shared-source admission limits; behind a platform proxy, several visitors
+may share that quota. This is a conservative demo setting, not a production
+multi-tenant rate-limiting design. Do not add a payment method or enable paid
+resources if the goal is strictly free hosting; observe the workspace's shared
+free instance-hour, bandwidth and build limits.
+
+Official platform documentation:
+- https://render.com/docs/free
+- https://render.com/docs/docker
+- https://render.com/docs/blueprint-spec
