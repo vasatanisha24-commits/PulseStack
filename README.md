@@ -205,3 +205,19 @@ In-app alerts are persisted in the same transaction as observed monitoring
 results. No email, SMS or external notifications are sent. Paused services
 do not produce new checks. The existing single-process scheduler and write
 lock remain development-only; a multi-worker deployment needs coordination.
+
+## Infrastructure explorer
+
+Open **Infrastructure** in the authenticated header. Filter real monitored
+endpoints by status or search term, rotate or tilt the CSS 3D platform, or
+switch to a flat view. Select a service to view its latest 24 checks and eight
+incidents. Run a manual check or pause/resume monitoring from the same view.
+The explorer groups independent endpoints; it does not infer dependency links,
+network geography or continuous uptime. Pending and paused services remain
+distinct states.
+
+- Authenticated `GET /api/endpoints/topology/snapshot`: latest observed states.
+- Authenticated `GET /api/endpoints/{endpoint_id}/topology-detail`: recent checks and incidents.
+
+The snapshot uses a partitioned query to select the latest record per owned
+endpoint. The flat view offers the same controls without 3D transformations.
