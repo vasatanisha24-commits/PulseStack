@@ -1,3 +1,4 @@
+import Topology from './components/Topology.jsx';
 import AlertCenter from './components/AlertCenter.jsx';
 import Reliability from './components/Reliability.jsx';
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
@@ -240,6 +241,7 @@ export default function App({ user, onLogout }) {
           <div className="header-actions">
             <Reliability />
             <AlertCenter />
+            <Topology />
             <button className="button secondary-button" onClick={onLogout} aria-label={`Sign out ${user.display_name}`}>Sign out</button>
             <ReportExport checks={metrics.checks} />
             <button

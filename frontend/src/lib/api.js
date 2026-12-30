@@ -44,6 +44,8 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  topology: signal => request('/api/endpoints/topology/snapshot', { signal }),
+  topologyDetail: (id, signal) => request(`/api/endpoints/${id}/topology-detail`, { signal }),
   alertInbox: signal => request('/api/endpoints/alerts/inbox', { signal }),
   alertCount: signal => request('/api/endpoints/alerts/unread-count', { signal }),
   setAlertRule: (id, threshold) => request(`/api/endpoints/${id}/alert-rule`, { method: "PUT", body: JSON.stringify({ failure_threshold: threshold }) }),
