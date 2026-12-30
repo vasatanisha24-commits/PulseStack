@@ -63,3 +63,26 @@ def test_draft_requires_ownership_and_explicit_publication(status_client):
     published=client.post(BASE_URL+'/publish',headers=a).json()
     assert published['is_published']
     assert client.post(BASE_URL+'/unpublish',headers=a).json()['is_published'] is False
+
+def test_public_payload_redacted_and_link_can_be_revoked(status_client):
+    client,a,b,(chosen,hidden,other)=status_client
+    draft=make_draft(client,a,chosen)
+    slug=draft['slug']
+    path=BASE_URL+'/public/'+slug
+    assert client.get(path).status_code==404
+    assert client.post(BASE_URL+'/publish',headers=a).status_code==200
+    response=client.get(path)
+    assert response.status_code==200,response.text
+    data=response.json()
+    assert data['overall_status']=='degraded'
+    assert [s['label'] for s in data['services']]==['Public API']
+    assert set(data['services'][0])=={'label','status','checked_at'}
+    for private in ('Private name','private error','example.com','Other account','Hidden'):
+        assert private not in response.text
+    assert response.headers['cache-control']=='no-store'
+    replacement=client.post(BASE_URL+'/rotate',headers=a).json()['slug']
+    assert replacement!=slug
+    assert client.get(path).status_code==404
+    assert client.get(BASE_URL+'/public/'+replacement).status_code==200
+    client.post(BASE_URL+'/unpublish',headers=a)
+    assert client.get(BASE_URL+'/public/'+replacement).status_code==404

@@ -97,3 +97,36 @@ def rotate(db:Session=Depends(get_db),user:User=Depends(get_current_user)):
         page=require_page(db,user.id)
         page.slug=new_slug();page.updated_at=datetime.now(timezone.utc);db.commit()
     return settings(db,user.id)
+
+def public_page(db,slug):
+    if not valid_slug(slug):raise HTTPException(404,'Status page not found')
+    page=db.query(StatusPage).join(User,User.id==StatusPage.owner_id).filter(StatusPage.slug==slug,StatusPage.is_published.is_(True),User.is_active.is_(True)).first()
+    if page is None:raise HTTPException(404,'Status page not found')
+    return page
+
+
+def stamp(value):
+    return as_utc(value).isoformat() if value else None
+
+
+@router.get('/status-page/public/{slug}')
+def public_status(slug:str,response:Response,db:Session=Depends(get_db)):
+    page=public_page(db,slug)
+    response.headers['Cache-Control']='no-store'
+    response.headers['X-Robots-Tag']='noindex, nofollow'
+    response.headers['Referrer-Policy']='no-referrer'
+    ranked=db.query(
+        MonitoringResult.endpoint_id.label('endpoint_id'),
+        MonitoringResult.is_available.label('available'),
+        MonitoringResult.checked_at.label('checked_at'),
+        func.row_number().over(partition_by=MonitoringResult.endpoint_id,
+            order_by=(MonitoringResult.checked_at.desc(),MonitoringResult.id.desc())).label('position')
+    ).join(StatusPageService,StatusPageService.endpoint_id==MonitoringResult.endpoint_id).filter(
+        StatusPageService.owner_id==page.owner_id).subquery()
+    rows=db.query(StatusPageService.label,Endpoint.is_active,ranked.c.available,ranked.c.checked_at).select_from(StatusPageService).join(
+        Endpoint,Endpoint.id==StatusPageService.endpoint_id).outerjoin(
+        ranked,(ranked.c.endpoint_id==Endpoint.id)&(ranked.c.position==1)
+    ).filter(StatusPageService.owner_id==page.owner_id,Endpoint.owner_id==page.owner_id).order_by(StatusPageService.label).all()
+    services=[{'label':label,'status':service_state(active,available),'checked_at':stamp(checked_at)}
+              for label,active,available,checked_at in rows]
+    return {'title':page.title,'overall_status':overall_state(s['status'] for s in services),'services':services}
