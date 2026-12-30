@@ -1,3 +1,4 @@
+import './demoNotice.js';
 import PublicStatus from './components/PublicStatus.jsx';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
