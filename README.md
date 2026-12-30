@@ -221,3 +221,26 @@ distinct states.
 
 The snapshot uses a partitioned query to select the latest record per owned
 endpoint. The flat view offers the same controls without 3D transformations.
+
+## Shareable status pages
+
+Open **Status page** in your authenticated workspace. Choose up to 30 of your
+own services, enter custom public labels, save settings, then publish explicitly.
+The share link opens a separate read-only view without signing in. It includes
+only the page title, selected labels, latest observed states/check timestamps
+and up to 20 open or recently resolved incident spans (last seven days).
+It omits internal endpoint URLs, error descriptions, account details and IDs.
+
+Unpublishing hides the page. Replacing the link invalidates the previous URL.
+Anyone with the published link can view its contents, so never place confidential
+information in a public label. Existing services are not selected automatically.
+The link is machine-generated and is not an authentication credential. If the
+last selected endpoint is deleted, the public page shows no listed services.
+
+Local public URLs use the frontend origin with `?status=<slug>` and will not be
+internet-accessible until deployment. The reader refreshes every 30 seconds and
+marks previously fetched data as stale on a connection failure.
+
+API: owner-only `GET/PUT /api/endpoints/status-page/settings`, `POST .../publish`,
+`POST .../unpublish`, `POST .../rotate`; published read-only
+`GET /api/endpoints/status-page/public/{slug}`.
