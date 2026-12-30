@@ -56,3 +56,14 @@ def test_snapshot_only_owned_latest_and_pending(explorer):
     assert nodes[pending]['status']=='pending'
     assert nodes[paused]['status']=='paused'
     assert client.get('/api/endpoints/topology/snapshot').status_code==401
+
+def test_detail_checks_and_incidents_are_private(explorer):
+    client,header,(active,pending,paused,private)=explorer
+    response=client.get(f'/api/endpoints/{active}/topology-detail',headers=header)
+    assert response.status_code==200,response.text
+    result=response.json()
+    assert result['sample_count']==2 and result['successful_checks']==1
+    assert result['checks'][0]['available'] is True
+    assert len(result['incidents'])==1
+    assert client.get(f'/api/endpoints/{private}/topology-detail',headers=header).status_code==404
+    assert client.get(f'/api/endpoints/{pending}/topology-detail',headers=header).json()['checks']==[]

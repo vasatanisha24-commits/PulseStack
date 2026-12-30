@@ -37,3 +37,19 @@ def topology_snapshot(db: Session = Depends(get_db), user: User = Depends(get_cu
                       'status_code': code, 'response_time': valid_latency(latency),
                       'checked_at': stamp(checked_at)})
     return {'nodes': nodes, 'measurement': 'latest_recorded_check'}
+
+@router.get('/{endpoint_id}/topology-detail')
+def topology_detail(endpoint_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    endpoint = db.query(Endpoint).filter(Endpoint.id == endpoint_id, Endpoint.owner_id == user.id).first()
+    if endpoint is None:
+        raise HTTPException(404, 'Endpoint not found')
+    checks = db.query(MonitoringResult).filter(MonitoringResult.endpoint_id == endpoint.id).order_by(
+        MonitoringResult.checked_at.desc(), MonitoringResult.id.desc()).limit(24).all()
+    incidents = db.query(Incident).filter(Incident.endpoint_id == endpoint.id).order_by(
+        Incident.opened_at.desc(), Incident.id.desc()).limit(8).all()
+    return {'endpoint_id':endpoint.id,'sample_count':len(checks),
+            'successful_checks':sum(1 for check in checks if check.is_available),
+            'checks':[{'id':c.id,'available':c.is_available,'response_time':valid_latency(c.response_time),
+                       'status_code':c.status_code,'checked_at':stamp(c.checked_at)} for c in checks],
+            'incidents':[{'id':i.id,'opened_at':stamp(i.opened_at),'resolved_at':stamp(i.resolved_at),
+                          'failure_count':i.failure_count} for i in incidents]}
