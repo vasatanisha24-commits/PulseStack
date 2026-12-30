@@ -1,0 +1,33 @@
+name: Validate hosted demo container
+"on":
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build single-service image
+        run: docker build -f Dockerfile.render -t hosted-demo .
+      - name: Start local demo
+        run: |
+          docker run --detach --name hosted-demo -p 127.0.0.1:18080:10000 -e PULSESTACK_JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" hosted-demo
+      - name: Wait for readiness and test public routes
+        run: |
+          for n in $(seq 1 90); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:18080/health > /dev/null; then
+              python -B scripts/smoke_check.py http://127.0.0.1:18080
+              exit $?
+            fi
+            sleep 1
+          done
+          echo "Container did not become ready"
+          exit 1
+      - name: Container logs
+        if: failure()
+        run: docker logs hosted-demo || true
+      - name: Clean up
+        if: always()
+        run: docker rm -f hosted-demo || true
