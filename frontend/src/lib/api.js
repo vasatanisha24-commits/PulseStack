@@ -43,7 +43,18 @@ async function request(path, options = {}) {
   return data;
 }
 
+async function publicStatus(slug,signal){
+  const res=await fetch(BASE_URL+'/api/endpoints/status-page/public/'+encodeURIComponent(slug),{signal,cache:'no-store',referrerPolicy:'no-referrer'});
+  if(!res.ok){
+    const error=new Error(res.status===404?'This status page is unavailable or unpublished.':'Unable to load this status page.');
+    error.status=res.status;
+    throw error;
+  }
+  return res.json();
+}
+
 export const api = {
+  publicStatus,
   statusSettings: signal => request('/api/endpoints/status-page/settings', { signal }),
   saveStatusSettings: data => request('/api/endpoints/status-page/settings', { method: 'PUT', body: JSON.stringify(data) }),
   publishStatus: () => request('/api/endpoints/status-page/publish', { method: 'POST' }),
