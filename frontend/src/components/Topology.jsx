@@ -1,3 +1,4 @@
+import TopologyControls from './TopologyControls.jsx';
 import TopologyScene from './TopologyScene.jsx';
 import TopologyDetail from './TopologyDetail.jsx';
 import {useRef,useState} from 'react';
@@ -36,7 +37,7 @@ export default function Topology(){
         {nodes&&<><p className="top-caption">{visible.length} of {nodes.length} services · independent monitoring targets, not inferred dependency links</p>
           <TopologyScene><section className="top-grid" aria-label="Monitored services">{visible.map(node=><Node key={node.id} node={node} selected={current?.id===node.id} onSelect={setSelected}/>)}</section></TopologyScene>
           {!visible.length&&<p className="top-empty">No services match this view.</p>}
-          {current&&<TopologyDetail key={current.id} node={current} revision={revision}/>}
+          {current&&<><TopologyControls key={current.id} node={current} onChanged={load}/><TopologyDetail key={current.id} node={current} revision={revision}/></>}
         </>}
       </div>
     </dialog>
