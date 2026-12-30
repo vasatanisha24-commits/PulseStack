@@ -1,3 +1,4 @@
+import StatusSettings from './components/StatusSettings.jsx';
 import Topology from './components/Topology.jsx';
 import AlertCenter from './components/AlertCenter.jsx';
 import Reliability from './components/Reliability.jsx';
@@ -242,6 +243,7 @@ export default function App({ user, onLogout }) {
             <Reliability />
             <AlertCenter />
             <Topology />
+            <StatusSettings />
             <button className="button secondary-button" onClick={onLogout} aria-label={`Sign out ${user.display_name}`}>Sign out</button>
             <ReportExport checks={metrics.checks} />
             <button

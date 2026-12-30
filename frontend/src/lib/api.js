@@ -44,6 +44,11 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  statusSettings: signal => request('/api/endpoints/status-page/settings', { signal }),
+  saveStatusSettings: data => request('/api/endpoints/status-page/settings', { method: 'PUT', body: JSON.stringify(data) }),
+  publishStatus: () => request('/api/endpoints/status-page/publish', { method: 'POST' }),
+  unpublishStatus: () => request('/api/endpoints/status-page/unpublish', { method: 'POST' }),
+  rotateStatus: () => request('/api/endpoints/status-page/rotate', { method: 'POST' }),
   topology: signal => request('/api/endpoints/topology/snapshot', { signal }),
   topologyDetail: (id, signal) => request(`/api/endpoints/${id}/topology-detail`, { signal }),
   alertInbox: signal => request('/api/endpoints/alerts/inbox', { signal }),
